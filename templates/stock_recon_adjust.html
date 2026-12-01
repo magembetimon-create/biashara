@@ -44,17 +44,29 @@ class="c-menu__item  is-active has-submenu showingpop2 "
   .sr-total-box { white-space: nowrap; min-width: 7.5rem; }
   #srTableWrap { max-height: 62vh; overflow: auto; border: 1px solid #e5e7eb; }
   #srTable { table-layout: fixed; width: 100% !important; min-width: 0 !important; margin-bottom: 0; }
-  #srTable thead th { position: sticky; top: 0; background: #f8f9fa; z-index: 1; white-space: nowrap; }
+  #srTable thead th {
+    position: sticky;
+    top: 0;
+    background: #f8f9fa;
+    z-index: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  #srTable thead th.sr-sort-th:hover { background: #eef2f7; }
+  #srTable thead th.sr-sort-th.is-sorted { color: #0d6efd; }
   #srTable th, #srTable td { padding: 0.35rem 0.4rem; vertical-align: middle; }
   #srTable tbody tr.sr-changed { background: #fff8e6; }
-  #srTable .sr-col-num { width: 2.2rem; }
-  #srTable .sr-col-img { width: 3.4rem; }
-  #srTable .sr-col-namba { width: 5.8rem; }
-  #srTable .sr-col-item { width: auto; }
-  #srTable .sr-col-units { width: 5.4rem; }
-  #srTable .sr-col-stock { width: 7rem; }
-  #srTable .sr-col-diff { width: 4.4rem; }
-  #srTable .sr-item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #srTable .sr-col-num { width: 2.4rem; }
+  #srTable .sr-col-img { width: 3.2rem; }
+  #srTable .sr-col-namba { width: 6.2rem; }
+  #srTable .sr-col-item { width: 18%; max-width: 11rem; }
+  #srTable .sr-col-units { width: 5.8rem; }
+  #srTable .sr-col-stock { width: 8.2rem; }
+  #srTable .sr-col-bei { width: 6.5rem; }
+  #srTable .sr-col-thamani { width: 7rem; }
+  #srTable .sr-col-diff { width: 6.2rem; }
+  #srTable .sr-item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 11rem; }
   #srTable .sr-namba { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
   #srTable .sr-thumb { max-width: 2.6em; max-height: 2.55em; object-fit: contain; display: block; }
   #srTable .sr-img-ph { width: 2.4em; height: 2.35em; color: #9ca3af; }
@@ -97,14 +109,16 @@ class="c-menu__item  is-active has-submenu showingpop2 "
       <table class="table table-sm table-bordered table-hover mb-0 smallFont" id="srTable">
         <thead>
           <tr>
-            <th class="sr-col-num">#</th>
-            <th class="sr-col-img">{% if useri.langSet == 0 %}Picha{% else %}Image{% endif %}</th>
-            <th class="sr-col-namba">{% if useri.langSet == 0 %}Namba{% else %}Number{% endif %}</th>
-            <th class="sr-col-item text-left">{% if useri.langSet == 0 %}Bidhaa{% else %}Item{% endif %}</th>
-            <th class="sr-col-units text-left">{% if useri.langSet == 0 %}Vipimo{% else %}Units{% endif %}</th>
-            <th class="sr-col-stock text-left">{% if useri.langSet == 0 %}Stoku ya Sasa{% else %}Current Stock{% endif %}</th>
-            <th class="sr-col-diff text-left">{% if useri.langSet == 0 %}Zilizopunguzwa{% else %}Reduced{% endif %}</th>
-            <th class="sr-col-diff text-left">{% if useri.langSet == 0 %}Zilizongezwa{% else %}Added{% endif %}</th>
+            <th class="sr-col-num sr-sort-th" data-sr-sort="num" title="{% if useri.langSet == 0 %}Panga{% else %}Sort{% endif %}">#</th>
+            <th class="sr-col-img sr-sort-th" data-sr-sort="img" title="{% if useri.langSet == 0 %}Panga{% else %}Sort{% endif %}">{% if useri.langSet == 0 %}Picha{% else %}Image{% endif %}</th>
+            <th class="sr-col-namba sr-sort-th" data-sr-sort="namba" title="{% if useri.langSet == 0 %}Panga{% else %}Sort{% endif %}">{% if useri.langSet == 0 %}Namba{% else %}Number{% endif %}</th>
+            <th class="sr-col-item text-left sr-sort-th" data-sr-sort="item" title="{% if useri.langSet == 0 %}Panga{% else %}Sort{% endif %}">{% if useri.langSet == 0 %}Bidhaa{% else %}Item{% endif %}</th>
+            <th class="sr-col-units text-left sr-sort-th" data-sr-sort="units" title="{% if useri.langSet == 0 %}Panga{% else %}Sort{% endif %}">{% if useri.langSet == 0 %}Vipimo{% else %}Units{% endif %}</th>
+            <th class="sr-col-stock text-left sr-sort-th" data-sr-sort="stock" title="{% if useri.langSet == 0 %}Panga{% else %}Sort{% endif %}">{% if useri.langSet == 0 %}Stoku ya Sasa{% else %}Current Stock{% endif %}</th>
+            <th class="sr-col-bei text-left sr-sort-th" data-sr-sort="bei" title="{% if useri.langSet == 0 %}Panga{% else %}Sort{% endif %}">{% if useri.langSet == 0 %}Bei{% else %}Price{% endif %}</th>
+            <th class="sr-col-thamani text-left sr-sort-th" data-sr-sort="thamani" title="{% if useri.langSet == 0 %}Panga{% else %}Sort{% endif %}">{% if useri.langSet == 0 %}Thamani{% else %}Value{% endif %}</th>
+            <th class="sr-col-diff text-left sr-sort-th" data-sr-sort="reduced" title="{% if useri.langSet == 0 %}Panga{% else %}Sort{% endif %}">{% if useri.langSet == 0 %}Zilizopunguzwa{% else %}Reduced{% endif %}</th>
+            <th class="sr-col-diff text-left sr-sort-th" data-sr-sort="added" title="{% if useri.langSet == 0 %}Panga{% else %}Sort{% endif %}">{% if useri.langSet == 0 %}Zilizongezwa{% else %}Added{% endif %}</th>
           </tr>
         </thead>
         <tbody id="srTableBody"></tbody>
@@ -119,6 +133,19 @@ class="c-menu__item  is-active has-submenu showingpop2 "
 var SR_UNCATEG = -1;
 var SR_CATEG = 0;
 var SR_ROWS = [];
+var SR_SORT = { key: '', dir: 'asc' };
+var SR_SORT_LABELS = {
+  num: '#',
+  img: '{% if useri.langSet == 0 %}Picha{% else %}Image{% endif %}',
+  namba: '{% if useri.langSet == 0 %}Namba{% else %}Number{% endif %}',
+  item: '{% if useri.langSet == 0 %}Bidhaa{% else %}Item{% endif %}',
+  units: '{% if useri.langSet == 0 %}Vipimo{% else %}Units{% endif %}',
+  stock: '{% if useri.langSet == 0 %}Stoku ya Sasa{% else %}Current Stock{% endif %}',
+  bei: '{% if useri.langSet == 0 %}Bei{% else %}Price{% endif %}',
+  thamani: '{% if useri.langSet == 0 %}Thamani{% else %}Value{% endif %}',
+  reduced: '{% if useri.langSet == 0 %}Zilizopunguzwa{% else %}Reduced{% endif %}',
+  added: '{% if useri.langSet == 0 %}Zilizongezwa{% else %}Added{% endif %}'
+};
 
 function srNum(v) {
   var n = parseFloat(v);
@@ -183,9 +210,54 @@ function srUnitSelectHtml(row) {
   html += '</select>';
   return html;
 }
+function srUnitLabel(row) {
+  var selected = srUnitQty(row);
+  var choices = row.unit_choices || [];
+  for (var i = 0; i < choices.length; i += 1) {
+    if (Math.abs(srNum(choices[i].qty) - selected) < 0.0001) {
+      return String(choices[i].unit || '').trim();
+    }
+  }
+  return String(row.units || '').trim();
+}
+function srUnitPrice(row) {
+  var selected = srUnitQty(row);
+  var choices = row.unit_choices || [];
+  for (var i = 0; i < choices.length; i += 1) {
+    if (Math.abs(srNum(choices[i].qty) - selected) < 0.0001) {
+      return srNum(choices[i].bei);
+    }
+  }
+  return choices.length ? srNum(choices[0].bei) : 0;
+}
+function srQtyForValue(row) {
+  var counted = srCounted(row);
+  if (counted != null) return counted;
+  return srShownQty(row.current_qty, srUnitQty(row));
+}
+function srThamani(row) {
+  return srRound(srUnitPrice(row) * srQtyForValue(row));
+}
+function srSortValue(row, key) {
+  if (key === 'num') return srNum(row._ix);
+  if (key === 'img') return String(row.img || '').trim() ? 1 : 0;
+  if (key === 'namba') return String(row.namba || '').toLowerCase();
+  if (key === 'item') return String(row.item_name || '').toLowerCase();
+  if (key === 'units') return srUnitLabel(row).toLowerCase();
+  if (key === 'stock') return srShownQty(row.current_qty, srUnitQty(row));
+  if (key === 'bei') return srUnitPrice(row);
+  if (key === 'thamani') return srThamani(row);
+  if (key === 'reduced') return srDiff(row).reduced;
+  if (key === 'added') return srDiff(row).added;
+  return '';
+}
+function srCmp(a, b) {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+}
 function srVisibleRows() {
   var q = ((document.getElementById('srSearch') || {}).value || '').toLowerCase().trim();
-  return SR_ROWS.filter(function (r) {
+  var rows = SR_ROWS.filter(function (r) {
     var ainaId = srAinaId(r);
     if (Number(SR_CATEG) && Number(SR_CATEG) !== ainaId) return false;
     if (q && String(r.item_name || '').toLowerCase().indexOf(q) === -1
@@ -193,6 +265,29 @@ function srVisibleRows() {
       && String(r.units || '').toLowerCase().indexOf(q) === -1
       && String(r.units_jum || '').toLowerCase().indexOf(q) === -1) return false;
     return true;
+  });
+  if (!SR_SORT.key) return rows;
+  var key = SR_SORT.key;
+  var dir = SR_SORT.dir === 'desc' ? -1 : 1;
+  return rows.slice().sort(function (a, b) {
+    var d = srCmp(srSortValue(a, key), srSortValue(b, key));
+    if (d) return d * dir;
+    return srCmp(String(a.item_name || '').toLowerCase(), String(b.item_name || '').toLowerCase());
+  });
+}
+function updateSrSortHeaders() {
+  document.querySelectorAll('#srTable thead th.sr-sort-th').forEach(function (th) {
+    var key = th.getAttribute('data-sr-sort') || '';
+    var base = SR_SORT_LABELS[key] || th.getAttribute('data-sr-label') || th.textContent.replace(/\s*[↑↓]\s*$/, '').trim();
+    th.setAttribute('data-sr-label', base);
+    th.classList.toggle('is-sorted', SR_SORT.key === key);
+    if (SR_SORT.key === key) {
+      th.textContent = base + (SR_SORT.dir === 'asc' ? ' ↑' : ' ↓');
+      th.setAttribute('aria-sort', SR_SORT.dir === 'asc' ? 'ascending' : 'descending');
+    } else {
+      th.textContent = base;
+      th.removeAttribute('aria-sort');
+    }
   });
 }
 function updateSrCategoryCounts() {
@@ -255,7 +350,7 @@ function renderSrTable() {
   if (!body) return;
   var rows = srVisibleRows();
   if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="8" class="text-muted text-center py-3">{% if useri.langSet == 0 %}Hakuna bidhaa{% else %}No items{% endif %}</td></tr>';
+    body.innerHTML = '<tr><td colspan="10" class="text-muted text-center py-3">{% if useri.langSet == 0 %}Hakuna bidhaa{% else %}No items{% endif %}</td></tr>';
     updateSrCategoryCounts();
     return;
   }
@@ -264,6 +359,8 @@ function renderSrTable() {
     var shown = srShownQty(r.current_qty, srUnitQty(r));
     var counted = r.counted == null || r.counted === '' ? '' : srRound(r.counted);
     var namba = srSafe(r.namba, '{% if useri.langSet == 0 %}Hakuna{% else %}None{% endif %}');
+    var bei = srUnitPrice(r);
+    var thamani = srThamani(r);
     return '<tr data-bidhaa="' + r.bidhaa_id + '"' + (d.edited ? ' class="sr-changed"' : '') + '>'
       + '<td class="sr-col-num text-muted">' + (i + 1) + '</td>'
       + '<td class="sr-col-img">' + srImgHtml(r) + '</td>'
@@ -272,6 +369,8 @@ function renderSrTable() {
       + '<td class="sr-col-units">' + srUnitSelectHtml(r) + '</td>'
       + '<td><div class="small text-muted sr-system">{% if useri.langSet == 0 %}Mfumo{% else %}System{% endif %}: ' + srFmt(shown) + '</div>'
       + '<input type="number" step="0.0001" min="0" class="form-control form-control-sm sr-counted" value="' + counted + '" placeholder="' + srFmt(shown) + '"></td>'
+      + '<td class="sr-bei text-right">' + (bei ? srFmt(bei) : '-') + '</td>'
+      + '<td class="sr-thamani text-right">' + (thamani ? srFmt(thamani) : '-') + '</td>'
       + '<td class="sr-reduced">' + (d.reduced ? srFmt(d.reduced) : '-') + '</td>'
       + '<td class="sr-added">' + (d.added ? srFmt(d.added) : '-') + '</td>'
       + '</tr>';
@@ -281,12 +380,18 @@ function renderSrTable() {
 function applySrDiffDisplay(tr, row) {
   var d = srDiff(row);
   var shown = srShownQty(row.current_qty, srUnitQty(row));
+  var bei = srUnitPrice(row);
+  var thamani = srThamani(row);
   var sys = tr.querySelector('.sr-system');
   var inp = tr.querySelector('.sr-counted');
+  var beiEl = tr.querySelector('.sr-bei');
+  var thamaniEl = tr.querySelector('.sr-thamani');
   var red = tr.querySelector('.sr-reduced');
   var add = tr.querySelector('.sr-added');
   if (sys) sys.textContent = '{% if useri.langSet == 0 %}Mfumo{% else %}System{% endif %}: ' + srFmt(shown);
   if (inp) inp.placeholder = srFmt(shown);
+  if (beiEl) beiEl.textContent = bei ? srFmt(bei) : '-';
+  if (thamaniEl) thamaniEl.textContent = thamani ? srFmt(thamani) : '-';
   if (red) red.textContent = d.reduced ? srFmt(d.reduced) : '-';
   if (add) add.textContent = d.added ? srFmt(d.added) : '-';
   tr.classList.toggle('sr-changed', d.edited);
@@ -360,8 +465,12 @@ function saveStockRecon() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-  SR_ROWS = loadSrRows();
+  SR_ROWS = loadSrRows().map(function (r, i) {
+    r._ix = i + 1;
+    return r;
+  });
   renderSrCategories();
+  updateSrSortHeaders();
   renderSrTable();
   var list = document.getElementById('srCategsList');
   if (list) {
@@ -378,6 +487,22 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   var search = document.getElementById('srSearch');
   if (search) search.addEventListener('input', renderSrTable);
+  var head = document.querySelector('#srTable thead');
+  if (head) {
+    head.addEventListener('click', function (ev) {
+      var th = ev.target.closest('th.sr-sort-th');
+      if (!th) return;
+      var key = th.getAttribute('data-sr-sort') || '';
+      if (!key) return;
+      if (SR_SORT.key === key) SR_SORT.dir = SR_SORT.dir === 'asc' ? 'desc' : 'asc';
+      else {
+        SR_SORT.key = key;
+        SR_SORT.dir = (key === 'stock' || key === 'bei' || key === 'thamani' || key === 'reduced' || key === 'added' || key === 'img') ? 'desc' : 'asc';
+      }
+      updateSrSortHeaders();
+      renderSrTable();
+    });
+  }
   var body = document.getElementById('srTableBody');
   if (body) {
     body.addEventListener('input', function (ev) {

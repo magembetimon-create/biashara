@@ -35,7 +35,7 @@ import datetime
 import re
 import unicodedata
 from decimal import Decimal, InvalidOperation
-from django.db.models import Sum
+from django.db.models import Sum, Max
 from django.forms.models import model_to_dict
 import os
 
@@ -646,7 +646,7 @@ def OngezaMahitaji(request):
                         'message_eng':'Another group with this name already exists'
                     }
                 else:
-                    mahi.save()
+                    mahi.save()    
                     merged = 0
                     if edit and merge_ids:
                         merged = merge_groups(mahi, merge_ids)
@@ -1112,7 +1112,7 @@ def OngezaAina(request):
                 aina.Interprise = shop
                 aina.aina = name
                 aina.mahi = Pcateg
-
+              
                 if name_clash.exists():
                     data={
                         'success':False,
@@ -1121,7 +1121,7 @@ def OngezaAina(request):
                     }
 
                 else:
-                    aina.save()
+                    aina.save()    
                     merged = 0
                     if edit and val > 0 and merge_ids:
                         merged = merge_categories(aina, merge_ids)
@@ -6205,11 +6205,10 @@ def receiveNote(request):
         todo = receve_data(request)
         if not todo['duka'].Interprise:
             return redirect('/userdash')
-        else:
-            return render(request,'receives.html',todo)
-    except:
+        return render(request, 'receives.html', todo)
+    except Exception:
         traceback.print_exc()
-        return render(request,'pagenotFound.html',todoFunct(request))
+        return render(request, 'pagenotFound.html', todoFunct(request))
 
 @login_required(login_url='login')
 def viewReceives(request): 
@@ -6611,20 +6610,10 @@ def bidhaaReg(request):
 
 
 def _is_stock_recon_admin(todo, request=None):
-    cheo = todo.get('cheo')
     duka = todo.get('duka')
     useri = todo.get('useri')
-    if is_shop_admin(cheo) or int(getattr(cheo, 'admin', 0) or 0) == 1:
-        return True
     own = getattr(duka, 'owner', None) if duka else None
-    if own and useri and own == useri:
-        return True
-    if own and useri and getattr(own, 'id', None) == getattr(useri, 'id', None):
-        return True
-    req_user = getattr(request, 'user', None) if request else None
-    if own and req_user and getattr(own, 'user_id', None) == getattr(req_user, 'id', None):
-        return True
-    return False
+    return bool(own and useri and own.id == useri.id)
 
 
 def _next_adj_code(duka):
@@ -6676,14 +6665,22 @@ def _confirm_stock_adj(duka, cheo, adj):
 def _recon_unit_choices(row):
     choices = []
     small = (row.get('units') or '').strip() or 'pc'
-    choices.append({'unit': small, 'qty': 1.0})
+    try:
+        bei_small = float(row.get('bei_kuuza') or 0)
+    except (TypeError, ValueError):
+        bei_small = 0.0
+    choices.append({'unit': small, 'qty': 1.0, 'bei': bei_small})
     try:
         uw = float(row.get('uwiano') or 1)
     except (TypeError, ValueError):
         uw = 1.0
     jum = (row.get('units_jum') or '').strip()
     if uw > 1:
-        choices.append({'unit': jum or small, 'qty': uw})
+        try:
+            bei_jum = float(row.get('bei_kuuza_jum') or 0)
+        except (TypeError, ValueError):
+            bei_jum = 0.0
+        choices.append({'unit': jum or small, 'qty': uw, 'bei': bei_jum})
     seen = {(c['unit'].lower(), round(float(c['qty']), 5)) for c in choices}
     for extra in row.get('extra_units') or []:
         name = (extra.get('unit') or '').strip()
@@ -6697,7 +6694,11 @@ def _recon_unit_choices(row):
         if key in seen:
             continue
         seen.add(key)
-        choices.append({'unit': name, 'qty': q})
+        try:
+            bei_extra = float(extra.get('bei') or 0)
+        except (TypeError, ValueError):
+            bei_extra = 0.0
+        choices.append({'unit': name, 'qty': q, 'bei': bei_extra})
     return choices
 
 
@@ -6738,6 +6739,8 @@ def _stock_recon_rows(duka):
             aina_id=F('bidhaa__bidhaa_aina_id'),
             aina_name=F('bidhaa__bidhaa_aina__aina'),
             current_qty=Sum('idadi'),
+            bei_kuuza=Max('Bei_kuuza'),
+            bei_kuuza_jum=Max('Bei_kuuza_jum'),
         )
     )
     rows = []
@@ -6748,6 +6751,14 @@ def _stock_recon_rows(duka):
             uw = float(uw)
         except (TypeError, ValueError):
             uw = 1.0
+        try:
+            bei_kuuza = float(g.get('bei_kuuza') or 0)
+        except (TypeError, ValueError):
+            bei_kuuza = 0.0
+        try:
+            bei_kuuza_jum = float(g.get('bei_kuuza_jum') or 0)
+        except (TypeError, ValueError):
+            bei_kuuza_jum = 0.0
         rows.append({
             'bidhaa_id': g['bidhaa_id'],
             'item_name': (g.get('item_name') or '') or '',
@@ -6758,6 +6769,8 @@ def _stock_recon_rows(duka):
             'aina_id': aina_id if aina_id else -1,
             'aina_name': (g.get('aina_name') or '') or '',
             'current_qty': Decimal(str(g.get('current_qty') or 0)),
+            'bei_kuuza': bei_kuuza,
+            'bei_kuuza_jum': bei_kuuza_jum,
         })
     rows = sorted(rows, key=lambda r: (r['item_name'] or '').lower())
     bidhaa_ids = [r['bidhaa_id'] for r in rows]
@@ -6778,9 +6791,14 @@ def _stock_recon_rows(duka):
                 qty = 0.0
             if qty <= 0:
                 continue
+            try:
+                bei_val = float(pr.bei or 0)
+            except (TypeError, ValueError):
+                bei_val = 0.0
             extras.setdefault(pr.item_id, []).append({
                 'unit': (pr.jina or '').strip(),
                 'qty': qty,
+                'bei': bei_val,
             })
     for r in rows:
         r['current_qty'] = float(r['current_qty'])
@@ -6788,6 +6806,8 @@ def _stock_recon_rows(duka):
         r['extra_units'] = extras.get(r['bidhaa_id'], [])
         r['unit_choices'] = _recon_unit_choices(r)
         r.pop('extra_units', None)
+        r.pop('bei_kuuza', None)
+        r.pop('bei_kuuza_jum', None)
     return rows
 
 

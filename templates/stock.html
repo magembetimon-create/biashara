@@ -48,7 +48,7 @@
               {% endblock %}
                {% if useri.langSet == 0 %} Zilizosajiriwa  {% else %} Registered Items {% endif %} 
               </a></li>
-            {% if cheo.owner or cheo.msaidizi or cheo.fullcontrol or cheo.admin == 1 %}
+            {% if duka.owner == useri %}
             <li class="py-3 {% block top-nav-recon %}  {% endblock %}"><a class="p-3 " href="/stoku/stockRecon">
                 {% block top-nav-recon-icon %}
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-clipboard-check" viewBox="0 0 16 16">
