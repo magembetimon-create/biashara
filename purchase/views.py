@@ -37,6 +37,12 @@ from django.utils.dateparse import parse_datetime
 from django.db.models import Sum,Avg
 from django.core.paginator import Paginator,EmptyPage
 
+
+class BillSaveError(Exception):
+      def __init__(self, message_swa, message_eng):
+            self.message_swa = message_swa
+            self.message_eng = message_eng
+
 # Create your views here.
 from django import template
 from django.template.defaultfilters import stringfilter
@@ -260,282 +266,317 @@ def addBill(request):
          baki_set=bool(int(request.POST.get('baki_set')))
          
          entp = todoFunct(request)['cheo']
+         if not isinstance(bill, list) or len(bill) < 1:
+            return JsonResponse({
+                  'success': False,
+                  'message_swa': 'Tafadhari ongeza angalau bidhaa moja iliyochaguliwa kutoka kwenye orodha',
+                  'message_eng': 'Please add at least one item selected from the suggestions list',
+            })
+         for bil in bill:
+            try:
+                  stock_id = int(bil.get('value') or 0)
+            except (TypeError, ValueError):
+                  stock_id = 0
+            if stock_id < 1:
+                  return JsonResponse({
+                        'success': False,
+                        'message_swa': 'Chagua bidhaa kutoka kwenye orodha ya utafutaji; kuandika jina tu hakutoshi',
+                        'message_eng': 'Select each item from the search suggestions; typing a name alone is not enough',
+                  })
+            try:
+                  qty = float(bil.get('idadi') or 0)
+            except (TypeError, ValueError):
+                  qty = 0
+            if qty <= 0:
+                  return JsonResponse({
+                        'success': False,
+                        'message_swa': 'Idadi ya bidhaa lazima iwe zaidi ya sifuri',
+                        'message_eng': 'Item quantity must be greater than zero',
+                  })
+            if not bidhaa_stoku.objects.filter(pk=stock_id, Interprise=entp.Interprise).exists():
+                  return JsonResponse({
+                        'success': False,
+                        'message_swa': 'Bidhaa iliyochaguliwa haikupatikana, tafadhari chagua tena',
+                        'message_eng': 'Selected item was not found, please select again',
+                  })
+
          bill_str=bill_no_
-         manunu=manunuzi()
+         with transaction.atomic():
+          manunu=manunuzi()
      
         #  FIND THE BILL TOTAL AMOUNT..............................// 
-         bill_sum=0
-         for bil in bill:
-               bill_sum+=bil['bei']*bil['idadi']
+          bill_sum=0
+          for bil in bill:
+                bill_sum+=bil['bei']*bil['idadi']
 
             
 
 
-         beforweka=0
-         if bool(inalipwa):
-           toakwa= PaymentAkaunts.objects.get(pk=akaunt,Interprise__owner=entp.Interprise.owner)
-           beforweka=toakwa.Amount
+          beforweka=0
+          if bool(inalipwa):
+            toakwa= PaymentAkaunts.objects.get(pk=akaunt,Interprise__owner=entp.Interprise.owner)
+            beforweka=toakwa.Amount
 
-         billno = 1
-         if manunuzi.objects.filter(Interprise=entp.Interprise).exists():
-                  bill_no = manunuzi.objects.filter(Interprise=entp.Interprise).last()      
-                  billno = bill_no.bill_no
+          billno = 1
+          if manunuzi.objects.filter(Interprise=entp.Interprise).exists():
+                   bill_no = manunuzi.objects.filter(Interprise=entp.Interprise).last()      
+                   billno = bill_no.bill_no
          
-         if not bool(code_set):
-            if billno <10:
-                  bill_str = '0000'+str(billno)
-            elif billno <100 and billno >=10:
-                  bill_str = '000' +str(billno)    
-            elif billno <1000 and billno >=100:
-                  bill_str = '00' +str(billno)    
-            elif billno <10000 and billno >=1000:
-                  bill_str = '0' +str(billno)    
-            elif billno >=10000 :
-                  bill_str =str(billno)  
+          if not bool(code_set):
+             if billno <10:
+                   bill_str = '0000'+str(billno)
+             elif billno <100 and billno >=10:
+                   bill_str = '000' +str(billno)    
+             elif billno <1000 and billno >=100:
+                   bill_str = '00' +str(billno)    
+             elif billno <10000 and billno >=1000:
+                   bill_str = '0' +str(billno)    
+             elif billno >=10000 :
+                   bill_str =str(billno)  
 
 
         #    INCASE THE INVOINCE AIM TO REFUND THE RETURNED ITEMS..........................//
-            rudi_am=0
-            if bool(rudi):
-                  sr = bil_return.objects.filter(pk=rudi_val,bil__Interprise=entp.Interprise)
+             rudi_am=0
+             if bool(rudi):
+                   sr = bil_return.objects.filter(pk=rudi_val,bil__Interprise=entp.Interprise)
 
-                  if sr.exists():
-                        sup = sr.last().bil.supplier_id.id
-                        bil_am = float(bill_sum)
-                        ret_am = float(sr.last().amount) 
-                        ret_pd = float(sr.last().ilolipwa)
-                        ret_dn= ret_am - ret_pd
-                        rudi_am=ret_dn
+                   if sr.exists():
+                         sup = sr.last().bil.supplier_id.id
+                         bil_am = float(bill_sum)
+                         ret_am = float(sr.last().amount) 
+                         ret_pd = float(sr.last().ilolipwa)
+                         ret_dn= ret_am - ret_pd
+                         rudi_am=ret_dn
 
-                        if bil_am >= ret_dn:
-                              sr.update(ilolipwa=F('amount'))
-                              manunuzi.objects.filter(pk=sr.last().bil.id).update(ilolipwa=F('ilolipwa')-sr.last().amount)
-                        else:
-                              sr.update(ilolipwa=bil_am)  
-                              manunuzi.objects.filter(pk=sr.last().bil.id).update(ilolipwa=F('ilolipwa')-bil_am)
+                         if bil_am >= ret_dn:
+                               sr.update(ilolipwa=F('amount'))
+                               manunuzi.objects.filter(pk=sr.last().bil.id).update(ilolipwa=F('ilolipwa')-sr.last().amount)
+                         else:
+                               sr.update(ilolipwa=bil_am)  
+                               manunuzi.objects.filter(pk=sr.last().bil.id).update(ilolipwa=F('ilolipwa')-bil_am)
 
 
-         manunu.Interprise=entp.Interprise
-         manunu.code = bill_str
+          manunu.Interprise=entp.Interprise
+          manunu.code = bill_str
           
-         if bool(int(edit)) and wasambazaji.objects.filter(pk=sup).count()==0:
-             manuu=manunuzi.objects.get(pk=bil_val,Interprise=entp.Interprise)
+          if bool(int(edit)) and wasambazaji.objects.filter(pk=sup).count()==0:
+              manuu=manunuzi.objects.get(pk=bil_val,Interprise=entp.Interprise)
 
-             manunu.supplier_id = manuu.supplier_id
-         else:      
-            manunu.supplier_id = wasambazaji.objects.get(pk=sup)
+              manunu.supplier_id = manuu.supplier_id
+          else:      
+             manunu.supplier_id = wasambazaji.objects.get(pk=sup)
 
-         if bool(rudi):
-               if float(rudi_am) <= float(bill_sum):
-                  manunu.ilolipwa = rudi_am 
-               else:
-                  manunu.ilolipwa = float(bill_sum)               
+          if bool(rudi):
+                if float(rudi_am) <= float(bill_sum):
+                   manunu.ilolipwa = rudi_am 
+                else:
+                   manunu.ilolipwa = float(bill_sum)               
 
-         if bool(inalipwa):
-            manunu.kulipa = date
-            manunu.full_paid = True
-            manunu.akaunt =  PaymentAkaunts.objects.get(pk=akaunt)
-            manunu.ilolipwa = bill_sum
+          if bool(inalipwa):
+             manunu.kulipa = date
+             manunu.full_paid = True
+             manunu.akaunt =  PaymentAkaunts.objects.get(pk=akaunt)
+             manunu.ilolipwa = bill_sum
 
-         else:   
-            manunu.kulipa = kulipa
+          else:   
+             manunu.kulipa = kulipa
 
-         manunu.date = date   
-         manunu.tarehe = datetime.datetime.now(tz=timezone.utc)   
-         manunu.bill_no = billno+1
+          manunu.date = date   
+          manunu.tarehe = datetime.datetime.now(tz=timezone.utc)   
+          manunu.bill_no = billno+1
 
 
         #    for bil in tumizi:
         #          bill_sum+=bil['amount']
 
-         manunu.amount = bill_sum
-         manunu.By = entp
-         apply_record_admin_flag(manunu, entp)
+          manunu.amount = bill_sum
+          manunu.By = entp
+          apply_record_admin_flag(manunu, entp)
 
          
                
-         if beforweka >= bill_sum or not bool(inalipwa):
-            manunu.save()     
+          if beforweka >= bill_sum or not bool(inalipwa):
+             manunu.save()     
          
-         for bil in bill:
-            #  SAVE BILL LIST..............................//
-              produ_details = bidhaa_stoku.objects.get(pk=bil['value'],Interprise=entp.Interprise)
-              Rangi = produ_colored.objects.filter(bidhaa=produ_details.id)
-              size = produ_size.objects.filter(bidhaa=produ_details.id)
+          for bil in bill:
+             #  SAVE BILL LIST..............................//
+               produ_details = bidhaa_stoku.objects.get(pk=bil['value'],Interprise=entp.Interprise)
+               Rangi = produ_colored.objects.filter(bidhaa=produ_details.id)
+               size = produ_size.objects.filter(bidhaa=produ_details.id)
 
 
 
 
-              sumi = bidhaa_stoku.objects.filter(bidhaa=produ_details.bidhaa.id,idadi__gt=0,Interprise=entp.Interprise.id).aggregate(sumi=Sum('idadi'))['sumi'] or 0
+               sumi = bidhaa_stoku.objects.filter(bidhaa=produ_details.bidhaa.id,idadi__gt=0,Interprise=entp.Interprise.id).aggregate(sumi=Sum('idadi'))['sumi'] or 0
 
-              list_manunu = manunuziList()
-              list_manunu.manunuzi = manunu
-              if bil['jum']:
-                  list_manunu.idadi = bil['idadi'] * float(produ_details.bidhaa.idadi_jum)
-              else:
-                  list_manunu.jum =  False 
-                  list_manunu.idadi = bil['idadi'] 
-              list_manunu.vat_included=bil['vat_include']
-              list_manunu.vat_set=bil['vat_set']
-              list_manunu.before=float(sumi)
-              if beforweka >= bill_sum or not bool(inalipwa):
-                 list_manunu.save()
+               list_manunu = manunuziList()
+               list_manunu.manunuzi = manunu
+               if bil['jum']:
+                   list_manunu.idadi = bil['idadi'] * float(produ_details.bidhaa.idadi_jum)
+               else:
+                   list_manunu.jum =  False 
+                   list_manunu.idadi = bil['idadi'] 
+               list_manunu.vat_included=bil['vat_include']
+               list_manunu.vat_set=bil['vat_set']
+               list_manunu.before=float(sumi)
+               if beforweka >= bill_sum or not bool(inalipwa):
+                  list_manunu.save()
 
-            # SAVE PROD DETAILS FOR BILL .......................// 
-              take_details = bidhaa_stoku()
+             # SAVE PROD DETAILS FOR BILL .......................// 
+               take_details = bidhaa_stoku()
 
-              take_details.bidhaa = produ_details.bidhaa
-              take_details.sirio = produ_details.sirio
-              take_details.Interprise = entp.Interprise
-              if bil['jum']:
-                  take_details.idadi = bil['idadi'] * float(produ_details.bidhaa.idadi_jum)
-              else:
-                  take_details.idadi = bil['idadi']
+               take_details.bidhaa = produ_details.bidhaa
+               take_details.sirio = produ_details.sirio
+               take_details.Interprise = entp.Interprise
+               if bil['jum']:
+                   take_details.idadi = bil['idadi'] * float(produ_details.bidhaa.idadi_jum)
+               else:
+                   take_details.idadi = bil['idadi']
                         
-            #   take_details.owner = produ_details.owner
+             #   take_details.owner = produ_details.owner
 
                         
-              if bool(int(edit)) and wasambazaji.objects.filter(pk=sup).count()==0:
-                    manuu=manunuzi.objects.get(pk=bil_val,Interprise=entp.Interprise)
-                  #   manunu.supplier_id = manunu.supplier_id
-                    take_details.msambaji = wasambazaji.objects.get(pk=manuu.supplier_id.id)
+               if bool(int(edit)) and wasambazaji.objects.filter(pk=sup).count()==0:
+                     manuu=manunuzi.objects.get(pk=bil_val,Interprise=entp.Interprise)
+                   #   manunu.supplier_id = manunu.supplier_id
+                     take_details.msambaji = wasambazaji.objects.get(pk=manuu.supplier_id.id)
 
-              else:      
-                    take_details.msambaji = wasambazaji.objects.get(pk=sup)
+               else:      
+                     take_details.msambaji = wasambazaji.objects.get(pk=sup)
 
 
-              if bil['bei_set'] and bil['jum']:
-                 take_details.Bei_kununua=float(bil['bei'])
-              elif bil['bei_set'] and not bil['jum']:
-                 take_details.Bei_kununua=float(float(bil['bei'])*float(produ_details.bidhaa.idadi_jum))
+               if bil['bei_set'] and bil['jum']:
+                  take_details.Bei_kununua=float(bil['bei'])
+               elif bil['bei_set'] and not bil['jum']:
+                  take_details.Bei_kununua=float(float(bil['bei'])*float(produ_details.bidhaa.idadi_jum))
                     
-              else:
-                  if not bil['jum']:
-                     take_details.Bei_kununua=float(float(bil['bei'])*float(produ_details.bidhaa.idadi_jum))
-                  else:
-                     take_details.Bei_kununua=float(bil['bei'])
+               else:
+                   if not bil['jum']:
+                      take_details.Bei_kununua=float(float(bil['bei'])*float(produ_details.bidhaa.idadi_jum))
+                   else:
+                      take_details.Bei_kununua=float(bil['bei'])
                            
-                  #   elif bil['vat_set']  and not bil['vat_include']:
-                  #     take_details.Bei_kununua=produ_details.Bei_kununua*(1+(entp.Interprise.vatper/100))
-                  #   else:  
-                  #     take_details.Bei_kununua=produ_details.Bei_kununua*(1+(entp.Interprise.vatper/100))
+                   #   elif bil['vat_set']  and not bil['vat_include']:
+                   #     take_details.Bei_kununua=produ_details.Bei_kununua*(1+(entp.Interprise.vatper/100))
+                   #   else:  
+                   #     take_details.Bei_kununua=produ_details.Bei_kununua*(1+(entp.Interprise.vatper/100))
                           
 
 
-              if bil['sel_set'] and bil['jum']:
-                 take_details.Bei_kuuza_jum=bil['sale']
-                 take_details.Bei_kuuza=produ_details.Bei_kuuza
+               if bil['sel_set'] and bil['jum']:
+                  take_details.Bei_kuuza_jum=bil['sale']
+                  take_details.Bei_kuuza=produ_details.Bei_kuuza
                  
-              elif not bil['sel_set'] and bil['jum']:         
-                 take_details.Bei_kuuza_jum=produ_details.Bei_kuuza_jum
-                 take_details.Bei_kuuza=produ_details.Bei_kuuza
+               elif not bil['sel_set'] and bil['jum']:         
+                  take_details.Bei_kuuza_jum=produ_details.Bei_kuuza_jum
+                  take_details.Bei_kuuza=produ_details.Bei_kuuza
 
-              elif bil['sel_set'] and not bil['jum'] :
-                    take_details.Bei_kuuza_jum=produ_details.Bei_kuuza_jum  
-                    take_details.Bei_kuuza=bil['sale']
-              elif not bil['sel_set'] and not bil['jum'] :   
-                    take_details.Bei_kuuza_jum=produ_details.Bei_kuuza_jum  
-                    take_details.Bei_kuuza=produ_details.Bei_kuuza
+               elif bil['sel_set'] and not bil['jum'] :
+                     take_details.Bei_kuuza_jum=produ_details.Bei_kuuza_jum  
+                     take_details.Bei_kuuza=bil['sale']
+               elif not bil['sel_set'] and not bil['jum'] :   
+                     take_details.Bei_kuuza_jum=produ_details.Bei_kuuza_jum  
+                     take_details.Bei_kuuza=produ_details.Bei_kuuza
 
             
 
-              if  bil['expire']:
-                  take_details.expire_date = bil['expire']
+               if  bil['expire']:
+                   take_details.expire_date = bil['expire']
 
-              take_details.op_name=UserExtend.objects.get(user=request.user)
+               take_details.op_name=UserExtend.objects.get(user=request.user)
            
-            #   if produ_details.idadi > 0:
-            #             bidhaa_stoku.objects.filter(bidhaa=produ_details.bidhaa,Interprise=entp.Interprise).update(inapacha=True)
+             #   if produ_details.idadi > 0:
+             #             bidhaa_stoku.objects.filter(bidhaa=produ_details.bidhaa,Interprise=entp.Interprise).update(inapacha=True)
 
-              take_details.manunuzi = list_manunu
+               take_details.manunuzi = list_manunu
 
              
-            #   KUREKODI MANUNUZI....................................................//
-              before_sum = bidhaa_stoku.objects.filter(bidhaa=produ_details.bidhaa.id).aggregate(Sum('idadi'))
+             #   KUREKODI MANUNUZI....................................................//
+               before_sum = bidhaa_stoku.objects.filter(bidhaa=produ_details.bidhaa.id).aggregate(Sum('idadi'))
          
-              if beforweka >= bill_sum or not bool(inalipwa):
-                  bidhaa_stoku.objects.filter(bidhaa=produ_details.bidhaa.id,Interprise=entp.Interprise,inapacha=False).update(inapacha=True) 
-                  take_details.save()
-                  itm={
-                        "itm":take_details,
-                        "request":request,
-                        "out":False
-                        }
+               if beforweka >= bill_sum or not bool(inalipwa):
+                   bidhaa_stoku.objects.filter(bidhaa=produ_details.bidhaa.id,Interprise=entp.Interprise,inapacha=False).update(inapacha=True) 
+                   take_details.save()
+                   itm={
+                         "itm":take_details,
+                         "request":request,
+                         "out":False
+                         }
 
-                  updateOrder(itm)
-                  # produ_details.inapacha = True
-                  # produ_details.save()
+                   updateOrder(itm)
+                   # produ_details.inapacha = True
+                   # produ_details.save()
                   
-                  # check if item has associated color
-                  if len(bil['color'])>=1 and (take_details.bidhaa.idadi_jum==1 or not bil['jum']):
-                     for set_r in bil['color']:
+                   # check if item has associated color
+                   if len(bil['color'])>=1 and (take_details.bidhaa.idadi_jum==1 or not bil['jum']):
+                      for set_r in bil['color']:
 
-                        r = color_produ.objects.get(pk=int(set_r['color']),bidhaa__owner=entp.Interprise.owner.user)
-                        sumiC= produ_colored.objects.filter(color=r.id,Interprise=entp.Interprise.id,idadi__gt=0).aggregate(sumi=Sum('idadi'))['sumi'] or 0
+                         r = color_produ.objects.get(pk=int(set_r['color']),bidhaa__owner=entp.Interprise.owner.user)
+                         sumiC= produ_colored.objects.filter(color=r.id,Interprise=entp.Interprise.id,idadi__gt=0).aggregate(sumi=Sum('idadi'))['sumi'] or 0
 
 
-                        rangi = produ_colored()
+                         rangi = produ_colored()
 
-                        rangi.bidhaa=take_details
-                        rangi.color=r
-                        rangi.Interprise=entp.Interprise
-                        rangi.idadi=set_r['idadi']
-                        rangi.owner=entp.Interprise.owner.user
-                        rangi.save()
+                         rangi.bidhaa=take_details
+                         rangi.color=r
+                         rangi.Interprise=entp.Interprise
+                         rangi.idadi=set_r['idadi']
+                         rangi.owner=entp.Interprise.owner.user
+                         rangi.save()
 
                                  
-                        bill_col=purchased_color()
+                         bill_col=purchased_color()
                               
-                        bill_col.manunuzi=list_manunu
-                        bill_col.bidhaa=take_details
-                        bill_col.color=rangi
-                        bill_col.idadi=set_r['idadi']
-                        bill_col.before=float(sumiC)
-                        bill_col.save()
+                         bill_col.manunuzi=list_manunu
+                         bill_col.bidhaa=take_details
+                         bill_col.color=rangi
+                         bill_col.idadi=set_r['idadi']
+                         bill_col.before=float(sumiC)
+                         bill_col.save()
 
 
 
 
                                       
-                  if len(bil['size'])>=1 and (take_details.bidhaa.idadi_jum==1 or not bil['jum']):
+                   if len(bil['size'])>=1 and (take_details.bidhaa.idadi_jum==1 or not bil['jum']):
 
-                        for sz in bil['size']:
+                         for sz in bil['size']:
                         
-                              s = sizes.objects.get(pk=sz['size'],color__bidhaa__owner=entp.admin)
-                              rn = color_produ.objects.get(pk=sz['color'],bidhaa__owner=entp.admin)
+                               s = sizes.objects.get(pk=sz['size'],color__bidhaa__owner=entp.admin)
+                               rn = color_produ.objects.get(pk=sz['color'],bidhaa__owner=entp.admin)
                              
-                              col=produ_colored.objects.filter(color=rn.id,bidhaa=take_details.id).last()
+                               col=produ_colored.objects.filter(color=rn.id,bidhaa=take_details.id).last()
                               
-                              bil_col=purchased_color.objects.get(color=col.id,bidhaa=take_details.id)
+                               bil_col=purchased_color.objects.get(color=col.id,bidhaa=take_details.id)
 
-                              sumiS = produ_size.objects.filter(sized=s.id,Interprise=entp.Interprise.id,idadi__gt=0).aggregate(sumi=Sum('idadi'))['sumi'] or 0
+                               sumiS = produ_size.objects.filter(sized=s.id,Interprise=entp.Interprise.id,idadi__gt=0).aggregate(sumi=Sum('idadi'))['sumi'] or 0
 
-                              # if  produ_details.idadi > 0:
-                              Size=produ_size()
-                              # Size.color = s.color
-                              Size.sized = s
-                              Size.Interprise = entp.Interprise
-                              Size.idadi = sz['idadi']
-                              Size.bidhaa = take_details
-                              Size.owner = s.color.bidhaa.owner
-                              Size.save()
+                               # if  produ_details.idadi > 0:
+                               Size=produ_size()
+                               # Size.color = s.color
+                               Size.sized = s
+                               Size.Interprise = entp.Interprise
+                               Size.idadi = sz['idadi']
+                               Size.bidhaa = take_details
+                               Size.owner = s.color.bidhaa.owner
+                               Size.save()
 
-                              # s=Size
-                              # else:
-                                    # s.idadi=sz['idadi']
-                                    # s.save() 
-                              bill_size= purchased_size()             
-                              bill_size.manunuzi=list_manunu
-                              bill_size.bidhaa=take_details
-                              bill_size.size=Size
-                              bill_size.color=bil_col
-                              bill_size.idadi=sz['idadi']
-                              bill_size.before=float(sumiS)
-                              bill_size.save()
-                  # record.save()
+                               # s=Size
+                               # else:
+                                     # s.idadi=sz['idadi']
+                                     # s.save() 
+                               bill_size= purchased_size()             
+                               bill_size.manunuzi=list_manunu
+                               bill_size.bidhaa=take_details
+                               bill_size.size=Size
+                               bill_size.color=bil_col
+                               bill_size.idadi=sz['idadi']
+                               bill_size.before=float(sumiS)
+                               bill_size.save()
+                   # record.save()
 
                   
-         # REKODI MATUMIZI........................................................//
+          # REKODI MATUMIZI........................................................//
         #    for bil in tumizi:
         #          kutumia = rekodiMatumizi()
         #          kutumia.Interprise = entp.Interprise          
@@ -552,115 +593,121 @@ def addBill(request):
         #             kutumia.save() 
 
 
-         bill_no2 = manunuzi.objects.filter(Interprise=entp.Interprise).last()
+          bill_no2 = manunuzi.objects.filter(Interprise=entp.Interprise).last()
          
-         billno = bill_no2.bill_no
+          billno = bill_no2.bill_no
    
-         if billno <10:
-               bill_str = '0000'+str(billno)
-         elif billno <100 and billno >=10:
-               bill_str = '000' +str(billno)    
-         elif billno <1000 and billno >=100:
-               bill_str = '00' +str(billno)    
-         elif billno <10000 and billno >=1000:
-               bill_str = '0' +str(billno)    
-         elif billno >=10000 :
-             bill_str =str(billno) 
+          if billno <10:
+                bill_str = '0000'+str(billno)
+          elif billno <100 and billno >=10:
+                bill_str = '000' +str(billno)    
+          elif billno <1000 and billno >=100:
+                bill_str = '00' +str(billno)    
+          elif billno <10000 and billno >=1000:
+                bill_str = '0' +str(billno)    
+          elif billno >=10000 :
+              bill_str =str(billno) 
 
-         data={
-               'success':True,
-               'bil':manunu.id,
-               'bill_no':'BIL-'+bill_str,
-               'message_swa':"Taarifa za Bili zimehifadhiwa kikamilifu",
-               'message_eng':"Bill saved successfully"
-         }   
+          data={
+                'success':True,
+                'bil':manunu.id,
+                'bill_no':'BIL-'+bill_str,
+                'message_swa':"Taarifa za Bili zimehifadhiwa kikamilifu",
+                'message_eng':"Bill saved successfully"
+          }   
 
-         # LIPIA BILLI KAMA INALIPWA...........................................................//     
-         if bool(inalipwa) and not bool(rudi):
-           toakwa= PaymentAkaunts.objects.get(pk=akaunt,Interprise__owner=entp.Interprise.owner)
-           beforweka=toakwa.Amount 
+          # LIPIA BILLI KAMA INALIPWA...........................................................//     
+          if bool(inalipwa) and not bool(rudi):
+            toakwa= PaymentAkaunts.objects.get(pk=akaunt,Interprise__owner=entp.Interprise.owner)
+            beforweka=toakwa.Amount 
 
-           toa = toaCash()
-           toa.Akaunt = toakwa
-           toa.Amount = bill_sum
-           toa.before = beforweka
-           if baki_set:
-                 toa.After = float(baki) 
-                 toa.makato = float(beforweka)-(float(baki)+float(bill_sum))
+            toa = toaCash()
+            toa.Akaunt = toakwa
+            toa.Amount = bill_sum
+            toa.before = beforweka
+            if baki_set:
+                  toa.After = float(baki) 
+                  toa.makato = float(beforweka)-(float(baki)+float(bill_sum))
 
-           else :
-                 toa.After = float(beforweka) - float(bill_sum) 
-                 toa.makato = 0
+            else :
+                  toa.After = float(beforweka) - float(bill_sum) 
+                  toa.makato = 0
                                    
-           toa.kwenda = "Items Purchase"
-           toa.maelezo = 'Items Purchase'
-           toa.tarehe = datetime.datetime.now(tz=timezone.utc)
-           toa.by=entp
-           toa.Interprise=entp.Interprise
-           toa.pu=True
-           toa.bill=manunu
-           if not toakwa.onesha:
-                 toa.usiri =True 
-           if bill_sum <=  beforweka :  
-              if baki_set: 
-                 toakwa.Amount =  float(baki)
-              else:
-                 toakwa.Amount = float(toakwa.Amount) - float(bill_sum)
-              toakwa.save()              
-              toa.save()
+            toa.kwenda = "Items Purchase"
+            toa.maelezo = 'Items Purchase'
+            toa.tarehe = datetime.datetime.now(tz=timezone.utc)
+            toa.by=entp
+            toa.Interprise=entp.Interprise
+            toa.pu=True
+            toa.bill=manunu
+            if not toakwa.onesha:
+                  toa.usiri =True 
+            if bill_sum <=  beforweka :  
+               if baki_set: 
+                  toakwa.Amount =  float(baki)
+               else:
+                  toakwa.Amount = float(toakwa.Amount) - float(bill_sum)
+               toakwa.save()              
+               toa.save()
 
               
-           else:
-              data={
-                  'success':False,
-                  'message_swa':"Kiasi kilichopo kwenye akaunti uliyochagua ni kidogo kuliko jumla ya kiasi cha bili hivyo taarifa za bili hazikuhifadhiwa",
-                  'message_eng':"Bill was not saved because the bill amount exceeds the account selected amount"  
-            }
+            else:
+               raise BillSaveError(
+                   "Kiasi kilichopo kwenye akaunti uliyochagua ni kidogo kuliko jumla ya kiasi cha bili hivyo taarifa za bili hazikuhifadhiwa",
+                   "Bill was not saved because the bill amount exceeds the account selected amount",
+               )
 
         #    produ = bidhaa_stoku()        
 
-         if bool(rudi):
-             rec =   bill_return_pu_fidia()
-             rec.bil = manunu
-             rec.re_am = rudi_am
-             rec.fidia = True
-             rec.bil_rtn = bil_return.objects.get(pk=rudi_val,bil__Interprise=entp.Interprise)
-             rec.save()  
+          if bool(rudi):
+              rec =   bill_return_pu_fidia()
+              rec.bil = manunu
+              rec.re_am = rudi_am
+              rec.fidia = True
+              rec.bil_rtn = bil_return.objects.get(pk=rudi_val,bil__Interprise=entp.Interprise)
+              rec.save()  
 
         # kama ilikuwa inaeditiwa..............................................//
-         if bool(int(edit)):
-             manunu=manunuzi.objects.get(pk=bil_val,Interprise=entp.Interprise)
-             kwenye_list=manunuziList.objects.filter(manunuzi=manunu.id)
-             for lis_t in kwenye_list:
+          if bool(int(edit)):
+              manunu=manunuzi.objects.get(pk=bil_val,Interprise=entp.Interprise)
+              kwenye_list=manunuziList.objects.filter(manunuzi=manunu.id)
+              for lis_t in kwenye_list:
                       
-                        produ = bidhaa_stoku.objects.get(manunuzi=lis_t.id)
+                         produ = bidhaa_stoku.objects.get(manunuzi=lis_t.id)
                         
-                        produ.idadi = produ.idadi - lis_t.idadi
-                        produ.save()
+                         produ.idadi = produ.idadi - lis_t.idadi
+                         produ.save()
 
                        
-                        # KUANGALIA KAMA KUNA BIDHAA IMEONDOLEWA KWENYE BILL.................//
-                        ipo = False
-                        for prd in bill:
-                              if prd['value'] == produ.id:
-                                    ipo = True
+                         # KUANGALIA KAMA KUNA BIDHAA IMEONDOLEWA KWENYE BILL.................//
+                         ipo = False
+                         for prd in bill:
+                               if prd['value'] == produ.id:
+                                     ipo = True
 
 
-                        if not ipo and bidhaa_stoku.objects.filter(bidhaa=produ.bidhaa).count()>1:
-                              produ.delete()
-                              get_last=bidhaa_stoku.objects.filter(bidhaa=produ.bidhaa).last()
-                              bidhaa_stoku.objects.filter(pk=get_last.id).update(inapacha=False)
+                         if not ipo and bidhaa_stoku.objects.filter(bidhaa=produ.bidhaa).count()>1:
+                               produ.delete()
+                               get_last=bidhaa_stoku.objects.filter(bidhaa=produ.bidhaa).last()
+                               bidhaa_stoku.objects.filter(pk=get_last.id).update(inapacha=False)
 
 
 
-             rekodiMatumizi.objects.filter(Interprise=entp.Interprise,manunuzi_id=manunu).delete()                    
-             manunu.delete()
+              rekodiMatumizi.objects.filter(Interprise=entp.Interprise,manunuzi_id=manunu).delete()                    
+              manunu.delete()
 
 
          return JsonResponse(data)
 
-       except:
-            
+
+       except BillSaveError as err:
+         return JsonResponse({
+               'success': False,
+               'message_swa': err.message_swa,
+               'message_eng': err.message_eng,
+         })
+       except Exception:
+         traceback.print_exc()
          data={
                'success':False,
                'message_swa':"Taarifa za Bili hazijafanikiwa tafadhari jaribu tena kwa usahihi",
@@ -820,6 +867,7 @@ def viewbill_funct(request,intp,back,lis_t):
      
             todo = Allbil_funct(request)
             
+            empty_bill = not manunuziList.objects.filter(manunuzi=bill.id).exists()
             todo.update({
             'color':bil_color,  
             'pic':itemImg,  
@@ -828,11 +876,88 @@ def viewbill_funct(request,intp,back,lis_t):
             'list':list_manunu,
             'matumizi':matum,
             'back':back , 
-            'malipo':malipo,   
+            'malipo':malipo,
+            'empty_bill': empty_bill,
             'success':0
             })
 
             return todo
+
+@login_required(login_url='login')
+def deleteEmptyBill(request):
+      if request.method != 'POST':
+            return JsonResponse({
+                  'success': False,
+                  'message_swa': 'Ombi batili',
+                  'message_eng': 'Bad request',
+            })
+      try:
+            bill_id = int(request.POST.get('bill') or 0)
+      except (TypeError, ValueError):
+            bill_id = 0
+      if bill_id < 1:
+            return JsonResponse({
+                  'success': False,
+                  'message_swa': 'Bili haikupatikana',
+                  'message_eng': 'Bill not found',
+            })
+      try:
+            todo = todoFunct(request)
+            duka = todo['duka']
+            bill = manunuzi.objects.get(pk=bill_id, Interprise=duka)
+            if manunuziList.objects.filter(manunuzi=bill.id).exists():
+                  return JsonResponse({
+                        'success': False,
+                        'message_swa': 'Bili hii ina bidhaa; haitafutwa kwa njia hii',
+                        'message_eng': 'This bill has items; it cannot be deleted this way',
+                  })
+            with transaction.atomic():
+                  bill = manunuzi.objects.select_for_update().get(pk=bill_id, Interprise=duka)
+                  if manunuziList.objects.filter(manunuzi=bill.id).exists():
+                        raise BillSaveError(
+                              'Bili hii ina bidhaa; haitafutwa kwa njia hii',
+                              'This bill has items; it cannot be deleted this way',
+                        )
+                  payments = list(
+                        toaCash.objects.select_for_update()
+                        .filter(bill=bill, pu=True)
+                        .select_related('Akaunt')
+                  )
+                  for toa in payments:
+                        amt = Decimal(toa.Amount or 0)
+                        if toa.Akaunt_id:
+                              ac = PaymentAkaunts.objects.select_for_update().get(pk=toa.Akaunt_id)
+                              ac.Amount = Decimal(ac.Amount or 0) + amt
+                              ac.save(update_fields=['Amount'])
+                        MatumiziReceiptAttachment.objects.filter(toa_cash_id=toa.id).delete()
+                        toa.delete()
+                  MatumiziReceiptAttachment.objects.filter(manunuzi=bill).delete()
+                  rekodiMatumizi.objects.filter(manunuzi_id=bill).delete()
+                  bill.delete()
+            return JsonResponse({
+                  'success': True,
+                  'message_swa': 'Bili tupu imefutwa na malipo yoyote yamerudishwa kwenye akaunti',
+                  'message_eng': 'Empty bill deleted and any payments restored to the account',
+            })
+      except BillSaveError as err:
+            return JsonResponse({
+                  'success': False,
+                  'message_swa': err.message_swa,
+                  'message_eng': err.message_eng,
+            })
+      except manunuzi.DoesNotExist:
+            return JsonResponse({
+                  'success': False,
+                  'message_swa': 'Bili haikupatikana',
+                  'message_eng': 'Bill not found',
+            })
+      except Exception:
+            traceback.print_exc()
+            return JsonResponse({
+                  'success': False,
+                  'message_swa': 'Imeshindikana kufuta bili',
+                  'message_eng': 'Failed to delete bill',
+            })
             
 @login_required(login_url='login')
 def viewbill(request):

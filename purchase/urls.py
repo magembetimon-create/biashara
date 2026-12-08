@@ -12,6 +12,7 @@ urlpatterns=[
     path('newBill',views.newBill, name='newBill'),
     path('addBill',views.addBill, name='addBill'),
     path('removebill',views.removebill, name='removebill'),
+    path('deleteEmptyBill',views.deleteEmptyBill, name='deleteEmptyBill'),
     path('payBill',views.payBill, name='payBill'),
     path('payBill2',views.payBill2, name='payBill2'),
     path('getBilllist',views.getBilllist, name='getBilllist'),

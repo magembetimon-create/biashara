@@ -801,6 +801,7 @@ $('#save_bill_data').unbind('submit').submit(function (e) {
 
 
 //Bill items data...........................................//
+    let incomplete_rows = 0
     $('.bill_data').each(function(){
         let pos = $(this).data('pos'),
                   jum= true
@@ -821,7 +822,14 @@ $('#save_bill_data').unbind('submit').submit(function (e) {
                 sales_set = false,
                 sales =0,
                 expire = $($(item_data).data('expire')).val(),
-                value = $(item_data).data('itm')
+                value = Number($(item_data).data('itm') || 0)
+            let typedName = String($(`#suggest-holder${pos} .suggest-prompt${pos}`).val() || $(`.suggest-prompt${pos}`).val() || '').trim()
+            let selectedShown = $(`#place_searched${pos}`).is(':visible')
+
+            if (!(value > 0)) {
+                if (typedName || selectedShown) incomplete_rows += 1
+                return
+            }
         
                 if($($(item_data).data('bei')).val()!=''){
                     bei = Number($($(item_data).data('bei')).val())
@@ -841,6 +849,11 @@ $('#save_bill_data').unbind('submit').submit(function (e) {
                 
                 if ($(item_data).val()!=''){
                     idadi = Number($(item_data).val())
+                }
+
+                if (!(Number(idadi) > 0)) {
+                    incomplete_rows += 1
+                    return
                 }
 
                 var uwiano = Number($(item_data).data('unit')) || 1
@@ -905,6 +918,23 @@ $('#save_bill_data').unbind('submit').submit(function (e) {
 
 //         expenses.push(matum_data)
 //      })
+    if (incomplete_rows > 0) {
+        alert(lang(
+            'Kuna bidhaa ambazo hujachagua kutoka kwenye orodha ya utafutaji, au idadi si sahihi. Chagua bidhaa kwenye menu kisha jaribu tena.',
+            'Some items were not selected from the search list, or quantity is invalid. Pick each item from suggestions and try again.'
+        ))
+        topslider.top()
+        return
+    }
+    if (item_dt.length < 1) {
+        alert(lang(
+            'Tafadhari ongeza angalau bidhaa moja iliyochaguliwa kutoka kwenye orodha',
+            'Please add at least one item selected from the suggestions list'
+        ))
+        topslider.top()
+        return
+    }
+
 // }
 
 
