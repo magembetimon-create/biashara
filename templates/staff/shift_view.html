@@ -500,6 +500,11 @@
     box-shadow: inset 0 -1px 0 #334155;
   }
   body.theme-dark #reconTable tbody tr.recon-changed { background: #3a3420; }
+  .sv-row--trackable { cursor: pointer; }
+  .sv-row--trackable:hover > td { background: rgba(13, 110, 253, 0.04); }
+  #reconTable tbody tr.sv-row--trackable.recon-changed:hover > td { background: #fff3d1; }
+  body.theme-dark #reconTable tbody tr.sv-row--trackable.recon-changed:hover > td { background: #4a4028; }
+  .sv-item-name { color: inherit; text-decoration: none; }
 </style>
   <div class="row mt-2">
     <div class="col-12">
@@ -581,9 +586,9 @@
           </thead>
           <tbody>
             {% for s in stock_value_rows %}
-            <tr class="sv-item-row" data-sv-aina="{{ s.aina_id|default:'-1' }}" data-sv-aina-name="{{ s.aina_name|default:'' }}" data-sv-search="{{ s.item_name|default:''|lower }} {{ s.units|default:''|lower }} {{ s.aina_name|default:''|lower }}">
+            <tr class="sv-item-row{% if s.bidhaa_id %} sv-row--trackable{% endif %}" data-sv-bidhaa="{{ s.bidhaa_id|default:'' }}" data-sv-aina="{{ s.aina_id|default:'-1' }}" data-sv-aina-name="{{ s.aina_name|default:'' }}" data-sv-search="{{ s.item_name|default:''|lower }} {{ s.units|default:''|lower }} {{ s.aina_name|default:''|lower }}">
               <td>{{ forloop.counter }}</td>
-              <td>{{ s.item_name }}</td>
+              <td>{% if s.bidhaa_id %}<span class="sv-item-name" title="{% if useri.langSet == 0 %}Ikiwa unahitaji kuona mwenendo, bofya jina au safu{% else %}Click the name or row to view item movement{% endif %}">{{ s.item_name }}</span>{% else %}{{ s.item_name }}{% endif %}</td>
               <td>{{ s.units|default:'-' }}</td>
               <td class="sv-qty">{{ s.before_qty|floatformat:2|intcomma }}</td>
               <td class="sv-value">{{ s.before_value|floatformat:2|intcomma }}</td>
@@ -1445,13 +1450,20 @@ function renderReconTable() {
     updateReconTotals();
     return;
   }
+  var trackTip = {% if useri.langSet == 0 %}'Ikiwa unahitaji kuona mwenendo, bofya jina au safu'{% else %}'Click the name or row to view item movement'{% endif %};
   body.innerHTML = rows.map(function(r) {
     var maxSold = reconMaxSold(r);
     var expCur = reconExpectedCurrent(r);
     var soldVal = r.user_sold != null && r.user_sold !== '' ? reconRound(r.user_sold) : '';
     var curVal = r.user_current != null && r.user_current !== '' ? reconRound(r.user_current) : '';
-    return '<tr data-bidhaa="' + r.bidhaa_id + '"' + (reconRowIsEdited(r) ? ' class="recon-changed"' : '') + '>'
-      + '<td>' + (r.item_name || '') + '</td>'
+    var classes = [];
+    if (r.bidhaa_id) classes.push('sv-row--trackable');
+    if (reconRowIsEdited(r)) classes.push('recon-changed');
+    var nameCell = r.bidhaa_id
+      ? '<span class="sv-item-name" title="' + trackTip.replace(/"/g, '&quot;') + '">' + (r.item_name || '') + '</span>'
+      : (r.item_name || '');
+    return '<tr data-bidhaa="' + r.bidhaa_id + '"' + (classes.length ? ' class="' + classes.join(' ') + '"' : '') + '>'
+      + '<td>' + nameCell + '</td>'
       + '<td>' + (r.units || '-') + '</td>'
       + '<td>' + reconFmt(r.before_qty) + '</td>'
       + '<td>' + reconFmt(r.added_qty) + '</td>'
@@ -1715,16 +1727,88 @@ function submitShiftRecon() {
       if (saveBtn) saveBtn.disabled = false;
     });
 }
+var SHIFT_TRACK_FROM = '{{ shift.starts_at|date:"Y-m-d" }}';
+var SHIFT_TRACK_TO = {% if shift.ends_at %}'{{ shift.ends_at|date:"Y-m-d" }}'{% else %}null{% endif %};
+var SHIFT_TRACK_LANG0 = {% if useri.langSet == 0 %}true{% else %}false{% endif %};
+
+function shiftTrackToYmd() {
+  return SHIFT_TRACK_TO || (typeof moment === 'function' ? moment().format('YYYY-MM-DD') : '');
+}
+
+function openShiftItemTrack(bidhaaId, itemName) {
+  var id = Number(bidhaaId || 0);
+  if (!id) return;
+  if (typeof loadItemTrack !== 'function' || !document.getElementById('itemTrackModal')) {
+    if (typeof toastr !== 'undefined') {
+      toastr.warning(
+        SHIFT_TRACK_LANG0 ? 'Moduli ya mwenendo haipatikani' : 'Movement module unavailable',
+        SHIFT_TRACK_LANG0 ? 'Taarifa' : 'Info',
+        { timeOut: 2500 }
+      );
+    }
+    return;
+  }
+  var fromYmd = SHIFT_TRACK_FROM;
+  var toYmd = shiftTrackToYmd();
+  if (!fromYmd || !toYmd) {
+    if (typeof toastr !== 'undefined') {
+      toastr.warning(
+        SHIFT_TRACK_LANG0 ? 'Kipindi cha zamu hakipatikani' : 'Shift period unavailable',
+        SHIFT_TRACK_LANG0 ? 'Taarifa' : 'Info',
+        { timeOut: 2500 }
+      );
+    }
+    return;
+  }
+  if (typeof setItemTrackCtx === 'function') setItemTrackCtx(null);
+  document.getElementById('itmTkBidhaa').value = String(id);
+  document.getElementById('itmTkFrom').value = fromYmd;
+  document.getElementById('itmTkTo').value = toYmd;
+  if (document.getElementById('itmTkSearch')) {
+    document.getElementById('itmTkSearch').value = itemName || '';
+  }
+  var empty = document.getElementById('itmTkEmpty');
+  var result = document.getElementById('itmTkResult');
+  var printBtn = document.getElementById('itmTkPrint');
+  if (empty) {
+    empty.style.display = '';
+    empty.textContent = SHIFT_TRACK_LANG0 ? 'Inapakia mwenendo...' : 'Loading movement...';
+  }
+  if (result) result.style.display = 'none';
+  if (printBtn) printBtn.style.display = 'none';
+  $('#itemTrackModal').modal('show');
+  setTimeout(function () {
+    if (typeof bindItemTrackSearch === 'function') bindItemTrackSearch($('#itmTkSearch'));
+    loadItemTrack();
+  }, 200);
+}
+
+function shiftTrackClickTarget(el) {
+  return el && el.closest && el.closest('input, textarea, select, button, a, label, .custom-control');
+}
+
 document.addEventListener('click', function(ev) {
   var btn = ev.target.closest && ev.target.closest('#reconCategsList .recon-categ-btn');
-  if (!btn) return;
-  document.querySelectorAll('#reconCategsList .recon-categ-btn').forEach(function(b) {
-    b.classList.remove('text-primary', 'border-primary');
-  });
-  var ain = btn.getAttribute('data-aina');
-  if (Number(ain)) btn.classList.add('text-primary', 'border-primary');
-  RECON_CATEG = Number(ain) || 0;
-  renderReconTable();
+  if (btn) {
+    document.querySelectorAll('#reconCategsList .recon-categ-btn').forEach(function(b) {
+      b.classList.remove('text-primary', 'border-primary');
+    });
+    var ain = btn.getAttribute('data-aina');
+    if (Number(ain)) btn.classList.add('text-primary', 'border-primary');
+    RECON_CATEG = Number(ain) || 0;
+    renderReconTable();
+    return;
+  }
+  if (shiftTrackClickTarget(ev.target)) return;
+  var svRow = ev.target.closest && ev.target.closest('#stockValueTable tr.sv-row--trackable');
+  if (svRow) {
+    openShiftItemTrack(svRow.getAttribute('data-sv-bidhaa'), ((svRow.querySelector('.sv-item-name') || {}).textContent || '').trim());
+    return;
+  }
+  var reconRow = ev.target.closest && ev.target.closest('#reconTableBody tr.sv-row--trackable');
+  if (reconRow) {
+    openShiftItemTrack(reconRow.getAttribute('data-bidhaa'), ((reconRow.querySelector('.sv-item-name') || {}).textContent || '').trim());
+  }
 });
 document.addEventListener('input', function(ev) {
   if (ev.target.classList.contains('recon-sold')) onReconSoldInput(ev.target);

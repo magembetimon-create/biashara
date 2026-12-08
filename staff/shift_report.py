@@ -3452,6 +3452,7 @@ def _pack_stock_panel_json(panel):
         item = {
             'item_name': r.get('item_name') or '',
             'units': r.get('units') or '',
+            'bidhaa_id': r.get('bidhaa_id') or '',
             'aina_id': r.get('aina_id') if r.get('aina_id') is not None else -1,
             'aina_name': r.get('aina_name') or '',
         }

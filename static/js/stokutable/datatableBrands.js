@@ -19,7 +19,7 @@ function placedataTotable(data){
          <th> ${lang('Idadi','Quantity')} </th>      
          <th> ${lang('Thamani(Jumla)','Cost(Total)')} </th>
          <th> ${lang('Thamani kwa Kuuza(Jumla)','Value for Sales(Total)')}</th>
-         <th>Action</th>
+         <th class="stoku-action-cell">Action</th>
      </tr>
  </thead>
  <tbody id="products_list">`
@@ -118,8 +118,8 @@ function placedataTotable(data){
                  ` 
            
          trp+=` 
-             <td >
-             <div class="d-flex">
+             <td class="stoku-action-cell">
+             <div class="d-flex flex-nowrap">
  
                  <button data-target="#kampuni-modal" data-toggle="modal" onclick="$('#kampuni-form').data({edit:1,value:${itm.id}});$('#kampuni-name').val('${itm.jina}');" data-id=${itm.id} class="btn btn-default btn-sm">
                       <svg width="1.2em" height="1.2em" viewBox="0 0 16 16" class="bi bi-pencil-square" fill="currentColor" xmlns="http://www.w3.org/2000/svg">

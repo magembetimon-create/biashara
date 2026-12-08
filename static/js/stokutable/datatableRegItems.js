@@ -25,7 +25,7 @@ let trp = `
         <th> ${lang('Idadi ','Quantity')} </th>       
         <th> ${lang('Thamani','Cost')} </th>
         <th> ${lang('Thamani kwa Kuuza','Value for Sales')}</th>
-        <th>Action</th>
+        <th class="stoku-action-cell">Action</th>
     </tr>
 </thead>
 <tbody id="products_list">`
@@ -133,8 +133,8 @@ let idadi_item=0,zilizopo=0,thamani=0,mauzo_tegemeo=0,num=0
             }
            
         trp+=` 
-            <td >
-            <div class="d-flex">
+            <td class="stoku-action-cell">
+            <div class="d-flex flex-nowrap">
                 <a href="/stoku/bidhaapanel?f=${itm.id}" class="btn btn-default  btn-sm text-primary " title="${lang('Onesha','View')}"> 
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-eye" viewBox="0 0 16 16">
                         <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z"/>

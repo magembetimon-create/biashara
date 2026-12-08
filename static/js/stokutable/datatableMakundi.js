@@ -24,7 +24,7 @@ let trp = `
         <th> ${lang('Idadi','Quantity')} </th>      
         <th> ${lang('Thamani(Jumla)','Cost(Total)')} </th>
         <th> ${lang('Thamani kwa Kuuza(Jumla)','Value for Sales(Total)')}</th>
-        <th>Action</th>
+        <th class="stoku-action-cell">Action</th>
     </tr>
 </thead>
 <tbody id="products_list">`
@@ -150,8 +150,8 @@ let idadi_item=0,zilizopo=0,thamani=0,mauzo_tegemeo=0,num=0
         
            
         trp+=` 
-            <td >
-            <div class="d-flex">
+            <td class="stoku-action-cell">
+            <div class="d-flex flex-nowrap">
 
 
              

@@ -279,11 +279,12 @@
     overflow: hidden;
     padding-bottom: 12px;
   }
-  #srStockModal .modal-body > :not(#srStockWrap):not(#srStockTxWrap) {
+  #srStockModal .modal-body > :not(#srStockWrap):not(#srStockTxWrap):not(#srStockTrackWrap) {
     flex: 0 0 auto;
   }
   #srStockWrap,
-  #srStockTxWrap {
+  #srStockTxWrap,
+  #srStockTrackWrap {
     flex: 1 1 auto;
     min-height: 0;
     max-height: none;
@@ -294,6 +295,85 @@
     background: #fff;
     isolation: isolate;
   }
+  #srStockModal.is-item-track .sr-stock-list-only { display: none !important; }
+  #srStockModal.is-item-track #srStockWrap,
+  #srStockModal.is-item-track #srStockTxWrap { display: none !important; }
+  #srStockModal.is-item-track #srStockTrackWrap { display: block !important; }
+  #srStockModal:not(.is-item-track) #srStockTrackWrap { display: none !important; }
+  #srStockModal:not(.is-item-track) .sr-track-head { display: none !important; }
+  #srStockModal:not(.is-item-track) #srStockBackBtn {
+    cursor: default;
+    text-decoration: none;
+    pointer-events: none;
+  }
+  .sr-stock-row--trackable {
+    cursor: pointer;
+  }
+  .sr-stock-row--trackable:hover > td {
+    background: rgba(13, 110, 253, 0.04);
+  }
+  .sr-stock-item-name {
+    color: inherit;
+    text-decoration: none;
+  }
+  .sr-stock-back-btn {
+    border: 0;
+    background: transparent;
+    color: #6c757d;
+    padding: 0;
+    text-align: left;
+  }
+  .sr-stock-back-btn:hover {
+    color: #0d6efd;
+    text-decoration: underline;
+  }
+  .sr-track-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 10px;
+    padding-left: 10px;
+    border-left: 1px solid #dee2e6;
+    flex-wrap: wrap;
+  }
+  .sr-track-head-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #334155;
+    margin: 0;
+  }
+  .sr-track-close {
+    border: 0;
+    background: transparent;
+    color: #64748b;
+    padding: 0 2px;
+    line-height: 1;
+    font-size: 1.25rem;
+  }
+  .sr-track-close:hover { color: #0f172a; }
+  .sr-itm-tk-photo {
+    width: 140px;
+    height: 140px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .sr-itm-tk-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .sr-itm-tk-photo-ph {
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sr-itm-tk-photo.has-img .sr-itm-tk-photo-ph { display: none; }
   #srStockTable { margin-bottom: 0; font-size: 12px; background: #fff; }
   #srStockTable tbody td {
     background: #fff;
@@ -1018,14 +1098,25 @@
     <div class="modal-content">
       <div class="modal-header py-2 sr-sv-no-print">
         <div class="pr-2" style="min-width:0;">
-          <h5 class="modal-title mb-0">{% if useri.langSet == 0 %}Muhtasari wa bidhaa{% else %}Stock Value Panel{% endif %}</h5>
+          <div class="d-flex align-items-center flex-wrap" style="gap:4px;">
+            <h5 class="modal-title mb-0">{% if useri.langSet == 0 %}Muhtasari wa bidhaa{% else %}Stock Value Panel{% endif %}</h5>
+            <div class="sr-track-head">
+              <h6 class="sr-track-head-title mb-0">{% if useri.langSet == 0 %}Mwenendo wa Bidhaa{% else %}Item Movement Track{% endif %}</h6>
+              <button type="button" class="sr-track-close" id="srStockTrackClose" title="{% if useri.langSet == 0 %}Funga mwenendo{% else %}Close movement{% endif %}" aria-label="Close track">&times;</button>
+            </div>
+          </div>
           <div class="small text-muted mt-1">
-            <span class="sr-period-range"></span>
-            · {{ stock_flow.count|default:0 }} {% if useri.langSet == 0 %}bidhaa{% else %}items{% endif %}
+            <button type="button" class="sr-stock-back-btn small text-muted" id="srStockBackBtn" title="{% if useri.langSet == 0 %}Rudi kwenye muhtasari{% else %}Back to stock summary{% endif %}">
+              <span class="sr-period-range"></span>
+              · {{ stock_flow.count|default:0 }} {% if useri.langSet == 0 %}bidhaa{% else %}items{% endif %}
+            </button>
           </div>
         </div>
         <div class="d-flex align-items-center ml-auto" style="gap:8px;">
-          <button type="button" class="btn btn-outline-secondary btn-sm" id="srStockPrintBtn">
+          <button type="button" class="btn btn-outline-secondary btn-sm sr-stock-list-only" id="srStockPrintBtn">
+            {% if useri.langSet == 0 %}Chapisha{% else %}Print{% endif %}
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="srStockTrackPrintBtn" style="display:none;">
             {% if useri.langSet == 0 %}Chapisha{% else %}Print{% endif %}
           </button>
           <button type="button" class="close ml-0" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
@@ -1042,7 +1133,7 @@
           </div>
         </div>
       <div class="modal-body pt-2">
-        <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 sr-sv-no-print" style="gap:8px;">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 sr-sv-no-print sr-stock-list-only" style="gap:8px;">
           <input type="search" class="form-control form-control-sm" id="srStockSearch" autocomplete="off"
             placeholder="{% if useri.langSet == 0 %}Tafuta bidhaa...{% else %}Search item...{% endif %}">
           <div class="d-flex flex-wrap" style="gap:12px;">
@@ -1060,7 +1151,7 @@
             </div>
           </div>
         </div>
-        <div class="sr-unpaid-tabs is-on mb-2 sr-sv-no-print" id="srStockMoveTabs">
+        <div class="sr-unpaid-tabs is-on mb-2 sr-sv-no-print sr-stock-list-only" id="srStockMoveTabs">
           <button type="button" class="sr-unpaid-tab is-active" data-stock-move="all">
             {% if useri.langSet == 0 %}Bidhaa zote{% else %}All items{% endif %}
             <span class="sr-stock-move-count" data-stock-move-count="all"></span>
@@ -1072,6 +1163,10 @@
           <button type="button" class="sr-unpaid-tab" data-stock-move="unsold">
             {% if useri.langSet == 0 %}Hazijauzwa{% else %}Not sold{% endif %}
             <span class="sr-stock-move-count" data-stock-move-count="unsold"></span>
+          </button>
+          <button type="button" class="sr-unpaid-tab" data-stock-move="outofstock">
+            {% if useri.langSet == 0 %}Zilizoisha{% else %}Out of stock{% endif %}
+            <span class="sr-stock-move-count" data-stock-move-count="outofstock"></span>
           </button>
           <button type="button" class="sr-unpaid-tab" data-stock-move="purchased" data-stock-move-hide>
             {% if useri.langSet == 0 %}Zilizonunuliwa{% else %}Purchased{% endif %}
@@ -1114,8 +1209,8 @@
             <span class="sr-stock-move-count" data-stock-move-count="others"></span>
           </button>
         </div>
-        <ul id="srCategsList" class="list-unstyled d-flex pt-1 mb-2 sr-sv-no-print"></ul>
-        <p class="small text-muted mb-2 sr-sv-no-print">
+        <ul id="srCategsList" class="list-unstyled d-flex pt-1 mb-2 sr-sv-no-print sr-stock-list-only"></ul>
+        <p class="small text-muted mb-2 sr-sv-no-print sr-stock-list-only">
           {% if useri.langSet == 0 %}
             {% if calendar_report %}
             Mzunguko wa stoku kutoka mwanzo wa kipindi hadi mwisho wake (au sasa). Bonyeza muhtasari kuona bidhaa.
@@ -1183,9 +1278,15 @@
             </thead>
             <tbody id="srStockBody">
               {% for s in stock_flow.rows %}
-              <tr class="sr-stock-row" data-sv-i="{{ forloop.counter0 }}" data-sv-sold="{{ s.sold_qty|default:0 }}" data-sv-purchased="{{ s.purchased_qty|default:0 }}" data-sv-transferred="{{ s.transferred_qty|default:0 }}" data-sv-received="{{ s.received_qty|default:0 }}" data-sv-added="{{ s.added_qty|default:0 }}" data-sv-reduced="{{ s.reduction_qty|default:0 }}" data-sv-used="{{ s.used_qty|default:0 }}" data-sv-damaged="{{ s.damaged_qty|default:0 }}" data-sv-expired="{{ s.expired_qty|default:0 }}" data-sv-waste="{{ s.waste_qty|default:0 }}" data-sv-others="{{ s.others_qty|default:0 }}" data-sv-aina="{{ s.aina_id|default:'-1' }}" data-sv-aina-name="{{ s.aina_name|default:'' }}" data-sv-search="{{ s.item_name|default:''|lower }} {{ s.units|default:''|lower }} {{ s.aina_name|default:''|lower }}">
+              <tr class="sr-stock-row{% if s.bidhaa_id %} sr-stock-row--trackable{% endif %}" data-sv-i="{{ forloop.counter0 }}" data-sv-bidhaa="{{ s.bidhaa_id|default:'' }}" data-sv-sold="{{ s.sold_qty|default:0 }}" data-sv-closing="{{ s.current_qty|default:0 }}" data-sv-purchased="{{ s.purchased_qty|default:0 }}" data-sv-transferred="{{ s.transferred_qty|default:0 }}" data-sv-received="{{ s.received_qty|default:0 }}" data-sv-added="{{ s.added_qty|default:0 }}" data-sv-reduced="{{ s.reduction_qty|default:0 }}" data-sv-used="{{ s.used_qty|default:0 }}" data-sv-damaged="{{ s.damaged_qty|default:0 }}" data-sv-expired="{{ s.expired_qty|default:0 }}" data-sv-waste="{{ s.waste_qty|default:0 }}" data-sv-others="{{ s.others_qty|default:0 }}" data-sv-aina="{{ s.aina_id|default:'-1' }}" data-sv-aina-name="{{ s.aina_name|default:'' }}" data-sv-search="{{ s.item_name|default:''|lower }} {{ s.units|default:''|lower }} {{ s.aina_name|default:''|lower }}">
                 <td>{{ forloop.counter }}</td>
-                <td>{{ s.item_name }}</td>
+                <td>
+                  {% if s.bidhaa_id %}
+                  <span class="sr-stock-item-name" title="{% if useri.langSet == 0 %}Ikiwa unahitaji kuona mwenendo, bofya jina au safu{% else %}Click the name or row to view item movement{% endif %}">{{ s.item_name }}</span>
+                  {% else %}
+                  <span class="sr-stock-item-name">{{ s.item_name }}</span>
+                  {% endif %}
+                </td>
                 <td>{{ s.units|default:'-' }}</td>
                 <td class="sv-qty">{{ s.before_qty|default:0|floatformat:2|intcomma }}</td>
                 <td class="sv-value">{{ s.before_value|default:0|floatformat:2|intcomma }}</td>
@@ -1272,6 +1373,59 @@
               <tbody></tbody>
               <tfoot></tfoot>
             </table>
+          </div>
+        </div>
+        <div id="srStockTrackWrap" style="display:none;">
+          <div class="p-3">
+            <div id="srItmTkEmpty" class="text-muted py-3">
+              {% if useri.langSet == 0 %}Inapakia mwenendo...{% else %}Loading movement...{% endif %}
+            </div>
+            <div id="srItmTkResult" style="display:none">
+              <div class="d-flex align-items-start flex-wrap mb-3" style="gap:16px;">
+                <div class="flex-grow-1 min-w-0" style="min-width:220px;">
+                  <h6 class="weight600 mb-1" id="srItmTkTitle"></h6>
+                  <p class="smallFont text-muted mb-2" id="srItmTkPeriod"></p>
+                  <div class="table-responsive" style="max-width:420px">
+                    <table class="table table-sm mb-0">
+                      <tbody id="srItmTkSummary"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div id="srItmTkImgWrap" class="sr-itm-tk-photo flex-shrink-0 ml-auto">
+                  <img id="srItmTkImg" src="" alt="" style="display:none;">
+                  <div id="srItmTkImgPh" class="sr-itm-tk-photo-ph" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16">
+                      <path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/>
+                      <path d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2h-12zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1h12z"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm table-hover latoFont mb-0" style="min-width:860px">
+                  <thead>
+                    <tr>
+                      <th>{% if useri.langSet == 0 %}Tarehe{% else %}Date{% endif %}</th>
+                      <th>{% if useri.langSet == 0 %}Aina{% else %}Type{% endif %}</th>
+                      <th class="text-right">{% if useri.langSet == 0 %}Kuingia{% else %}In{% endif %}</th>
+                      <th class="text-right">{% if useri.langSet == 0 %}Kutoka{% else %}Out{% endif %}</th>
+                      <th class="text-right">{% if useri.langSet == 0 %}Salio{% else %}Balance{% endif %}</th>
+                      <th>{% if useri.langSet == 0 %}Rejea{% else %}Ref{% endif %}</th>
+                      <th>{% if useri.langSet == 0 %}Mhusika{% else %}Recorded by{% endif %}</th>
+                      <th>{% if useri.langSet == 0 %}Tawi{% else %}Branch{% endif %}</th>
+                    </tr>
+                  </thead>
+                  <tbody id="srItmTkBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <input type="hidden" id="srItmTkBranch" value="{% if selected_branch_ids|length == 1 %}{{ selected_branch_ids.0 }}{% else %}0{% endif %}">
+            <input type="hidden" id="srItmTkBidhaa" value="">
+            <input type="hidden" id="srItmTkFrom" value="">
+            <input type="hidden" id="srItmTkTo" value="">
+            <input type="hidden" id="srItmTkDuka" value="{% if report_branch_label %}{{ report_branch_label }}{% else %}{{ duka.name }}{% endif %}">
+            <input type="hidden" id="srItmTkUser" value="{{ useri.user.first_name }} {{ useri.user.last_name }}">
+            <button type="button" id="srItmTkPrint" style="display:none;"></button>
           </div>
         </div>
       </div>
@@ -2868,19 +3022,24 @@
   function srStockSoldQty(tr) {
     return srStockQty(tr, 'data-sv-sold');
   }
+  function srStockClosingQty(tr) {
+    return srStockQty(tr, 'data-sv-closing');
+  }
   function srStockMoveMatch(tr) {
     if (SR_STOCK_MOVE === 'all') return true;
     if (SR_STOCK_MOVE === 'unsold') return srStockSoldQty(tr) <= 0.0000001;
+    if (SR_STOCK_MOVE === 'outofstock') return srStockClosingQty(tr) <= 0.0000001;
     var attr = SR_STOCK_QTY_ATTR[SR_STOCK_MOVE];
     if (!attr) return true;
     return srStockQty(tr, attr) > 0.0000001;
   }
   function updateSrStockMoveCounts() {
-    var map = { all: 0, sold: 0, unsold: 0, purchased: 0, transferred: 0, received: 0, added: 0, reduced: 0, used: 0, damaged: 0, expired: 0, waste: 0, others: 0 };
+    var map = { all: 0, sold: 0, unsold: 0, outofstock: 0, purchased: 0, transferred: 0, received: 0, added: 0, reduced: 0, used: 0, damaged: 0, expired: 0, waste: 0, others: 0 };
     document.querySelectorAll('#srStockBody tr.sr-stock-row').forEach(function (tr) {
       map.all += 1;
       if (srStockSoldQty(tr) > 0.0000001) map.sold += 1;
       else map.unsold += 1;
+      if (srStockClosingQty(tr) <= 0.0000001) map.outofstock += 1;
       SR_STOCK_MOVE_KEYS.forEach(function (k) {
         if (srStockQty(tr, SR_STOCK_QTY_ATTR[k]) > 0.0000001) map[k] += 1;
       });
@@ -3146,6 +3305,118 @@
       if (wrap) wrap.scrollTop = 0;
     });
   }
+
+  var SR_ITM_TK_CTX = {
+    Matawini: '#srItmTkBranch',
+    selectedBidhaa: '#srItmTkBidhaa',
+    trackFrom: '#srItmTkFrom',
+    trackTo: '#srItmTkTo',
+    itemTrackEmpty: '#srItmTkEmpty',
+    itemTrackResult: '#srItmTkResult',
+    PrintItemTrack: '#srItmTkPrint',
+    itemTrackTitle: '#srItmTkTitle',
+    itemTrackPeriod: '#srItmTkPeriod',
+    itemTrackSummary: '#srItmTkSummary',
+    itemTrackBody: '#srItmTkBody',
+    itemTrackDuka: '#srItmTkDuka',
+    itemTrackUser: '#srItmTkUser',
+    itemTrackImg: '#srItmTkImg',
+    itemTrackImgWrap: '#srItmTkImgWrap'
+  };
+
+  function srTrackDateYmd(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function closeSrItemTrack() {
+    var modal = document.getElementById('srStockModal');
+    if (modal) modal.classList.remove('is-item-track');
+    if (typeof setItemTrackCtx === 'function') setItemTrackCtx(null);
+    var listPrint = document.getElementById('srStockPrintBtn');
+    var trackPrint = document.getElementById('srStockTrackPrintBtn');
+    if (listPrint) listPrint.style.display = '';
+    if (trackPrint) trackPrint.style.display = 'none';
+    var empty = document.getElementById('srItmTkEmpty');
+    var result = document.getElementById('srItmTkResult');
+    if (empty) {
+      empty.style.display = '';
+      empty.textContent = lang0 ? 'Inapakia mwenendo...' : 'Loading movement...';
+    }
+    if (result) result.style.display = 'none';
+  }
+
+  function openSrItemTrack(bidhaaId) {
+    var id = Number(bidhaaId || 0);
+    if (!id) return;
+    if (typeof loadItemTrack !== 'function') {
+      if (typeof toastr !== 'undefined') {
+        toastr.warning(lang0 ? 'Moduli ya mwenendo haipatikani' : 'Movement module unavailable', lang0 ? 'Taarifa' : 'Info', { timeOut: 2500 });
+      }
+      return;
+    }
+    var modal = document.getElementById('srStockModal');
+    if (!modal) return;
+    var fromYmd = srTrackDateYmd(periodStartIso);
+    var toYmd = srTrackDateYmd(periodEndIso);
+    if (!fromYmd || !toYmd) {
+      if (typeof toastr !== 'undefined') {
+        toastr.warning(lang0 ? 'Kipindi cha ripoti hakipatikani' : 'Report period unavailable', lang0 ? 'Taarifa' : 'Info', { timeOut: 2500 });
+      }
+      return;
+    }
+    document.getElementById('srItmTkBidhaa').value = String(id);
+    document.getElementById('srItmTkFrom').value = fromYmd;
+    document.getElementById('srItmTkTo').value = toYmd;
+    document.getElementById('srItmTkEmpty').style.display = '';
+    document.getElementById('srItmTkEmpty').textContent = lang0 ? 'Inapakia mwenendo...' : 'Loading movement...';
+    document.getElementById('srItmTkResult').style.display = 'none';
+    modal.classList.add('is-item-track');
+    var listPrint = document.getElementById('srStockPrintBtn');
+    var trackPrint = document.getElementById('srStockTrackPrintBtn');
+    if (listPrint) listPrint.style.display = 'none';
+    if (trackPrint) trackPrint.style.display = '';
+    if (typeof setItemTrackCtx === 'function') setItemTrackCtx(SR_ITM_TK_CTX);
+    else if (typeof withItemTrackCtx === 'function') withItemTrackCtx(SR_ITM_TK_CTX, function () {});
+    loadItemTrack();
+  }
+
+  var stockBody = document.getElementById('srStockBody');
+  if (stockBody) {
+    stockBody.addEventListener('click', function (ev) {
+      var row = ev.target.closest && ev.target.closest('tr.sr-stock-row--trackable');
+      if (!row) return;
+      var bidhaaId = row.getAttribute('data-sv-bidhaa');
+      if (!bidhaaId) return;
+      ev.preventDefault();
+      openSrItemTrack(bidhaaId);
+    });
+  }
+  var trackClose = document.getElementById('srStockTrackClose');
+  if (trackClose) trackClose.addEventListener('click', closeSrItemTrack);
+  var stockBack = document.getElementById('srStockBackBtn');
+  if (stockBack) {
+    stockBack.addEventListener('click', function () {
+      var modal = document.getElementById('srStockModal');
+      if (modal && modal.classList.contains('is-item-track')) closeSrItemTrack();
+    });
+  }
+  var trackPrintBtn = document.getElementById('srStockTrackPrintBtn');
+  if (trackPrintBtn) {
+    trackPrintBtn.addEventListener('click', function () {
+      if (typeof withItemTrackCtx === 'function') {
+        withItemTrackCtx(SR_ITM_TK_CTX, function () {
+          $('#srItmTkPrint').trigger('click');
+        });
+      }
+    });
+  }
+  $('#srStockModal').on('hidden.bs.modal', closeSrItemTrack);
 })();
 </script>
 {% endblock %}

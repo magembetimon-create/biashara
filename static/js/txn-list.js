@@ -70,7 +70,11 @@
         var $td = $(this);
         var label = headers[i] || '';
         if (!$td.attr('data-label') && label) $td.attr('data-label', label);
-        if (/^(action|view|angalia)$/i.test(label) || $td.find('.bi-eye, .fa-eye').length) {
+        if (
+          /^(action|vitendo|view|angalia)$/i.test(label) ||
+          $td.hasClass('stoku-action-cell') ||
+          $td.find('.bi-eye, .fa-eye, .bi-pencil-square, .bi-pencil, .bi-trash, .feather-edit, .action-btn, .open-item-edit, .list-delete-item, .edit_group').length
+        ) {
           $td.addClass('txn-action-cell');
         }
         if (label && DATE_HEAD.test(label) && !/^action$/i.test(label)) formatDateCell($td);

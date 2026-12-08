@@ -70,8 +70,15 @@
     </div>
 
     <div id="itemTrackResult" style="display:none">
-        <h6 class="weight600" id="itemTrackTitle"></h6>
-        <p class="smallFont text-muted" id="itemTrackPeriod"></p>
+        <div class="d-flex align-items-start mb-2">
+          <div id="itemTrackImgWrap" class="mr-3 flex-shrink-0" style="display:none;">
+            <img id="itemTrackImg" src="" alt="" style="width:72px;height:72px;object-fit:contain;border:1px solid #e5e7eb;border-radius:8px;background:#f8fafc;">
+          </div>
+          <div class="flex-grow-1 min-w-0">
+            <h6 class="weight600 mb-1" id="itemTrackTitle"></h6>
+            <p class="smallFont text-muted mb-0" id="itemTrackPeriod"></p>
+          </div>
+        </div>
 
         <div class="table-responsive mb-3" style="max-width:720px">
             <table class="table table-sm">
@@ -105,7 +112,7 @@
 {% endblock %}
 
 {% block billmpya %}
-<script src="{% static 'js/riports/InventoryRiport/itemTrack.js' %}?v=trk3"></script>
+{# itemTrack.js loaded globally from userdash when Interprise #}
 {% endblock %}
 
 {% block dash-mapper %}

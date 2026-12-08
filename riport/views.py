@@ -2469,11 +2469,18 @@ def item_track_for_period(br, bidhaa_id, tf, tt):
   unit = ''
   namba = ''
   aina = ''
+  img = ''
   if info and info.bidhaa:
     name = info.bidhaa.bidhaa_jina or ''
     unit = info.bidhaa.vipimo or ''
     namba = info.bidhaa.namba or ''
     aina = info.bidhaa.bidhaa_aina.aina if info.bidhaa.bidhaa_aina else ''
+  for im in picha_bidhaa.objects.filter(bidhaa_id=bidhaa_id).select_related('picha')[:1]:
+    try:
+      if im.picha and im.picha.picha:
+        img = im.picha.picha.url
+    except Exception:
+      img = ''
 
   return {
     'open_qty': _qtyf(open_qty),
@@ -2488,6 +2495,7 @@ def item_track_for_period(br, bidhaa_id, tf, tt):
       'unit': unit,
       'namba': namba,
       'aina': aina,
+      'img': img,
     },
   }
 
@@ -2831,11 +2839,13 @@ def ItemTrackSearch(request):
     ).values('bidhaa_id', 'bidhaa__bidhaa_jina', 'bidhaa__vipimo', 'bidhaa__namba', 'bidhaa__bidhaa_aina__aina').distinct()[:40]
     seen = set()
     items = []
+    bid_ids = []
     for r in rows:
       bid = r['bidhaa_id']
       if bid in seen:
         continue
       seen.add(bid)
+      bid_ids.append(bid)
       name = r['bidhaa__bidhaa_jina'] or ''
       namba = r['bidhaa__namba'] or ''
       unit = r['bidhaa__vipimo'] or ''
@@ -2850,9 +2860,21 @@ def ItemTrackSearch(request):
         'namba': namba,
         'unit': unit,
         'aina': aina,
+        'img': '',
       })
       if len(items) >= 20:
         break
+    pics = {}
+    if bid_ids:
+      for im in picha_bidhaa.objects.filter(bidhaa_id__in=bid_ids).select_related('picha'):
+        if im.bidhaa_id in pics:
+          continue
+        try:
+          pics[im.bidhaa_id] = im.picha.picha.url if im.picha and im.picha.picha else ''
+        except Exception:
+          pics[im.bidhaa_id] = ''
+    for it in items:
+      it['img'] = pics.get(it['id'], '') or ''
     return JsonResponse({'success': True, 'items': items})
   except Exception:
     return JsonResponse({'success': False, 'items': []})

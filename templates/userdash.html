@@ -75,7 +75,7 @@
 
 
 <link rel="stylesheet" href="{% static 'css/userdashslider.css' %}?v=br-note-2">
-<link rel="stylesheet" href="{% static 'css/mediascreen.css' %}">
+<link rel="stylesheet" href="{% static 'css/mediascreen.css' %}?v=stkact2">
 <link rel="stylesheet" href="{% static 'css/usedashanimations.css' %}">
 
 <link rel="stylesheet" href="{% static 'css/toggleswitch.css' %}">
@@ -88,7 +88,7 @@
 
 <!-- <link rel="stylesheet" href="{% static 'css/invoice.css' %}"> -->
 <link rel="stylesheet" href="{% static 'css/bidhaa.css' %}">
-<link rel="stylesheet" href="{% static 'css/txn-list.css' %}?v=tl4">
+<link rel="stylesheet" href="{% static 'css/txn-list.css' %}?v=tl5">
 
   <link rel="stylesheet" href="{% static 'css/barcode_stream.css' %}?v=scan10">
 <style>
@@ -216,6 +216,24 @@
   body.small-search-open { overflow: hidden; }
   body.theme-dark .small-search-bar { background: #1c2850; }
   body.theme-dark .small-search-backdrop { background: rgba(2, 6, 23, 0.72); }
+  #itemTrackModal .ui-autocomplete { z-index: 2100 !important; max-height: 240px; overflow-y: auto; }
+  .itm-tk-ac-thumb {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    border-radius: 4px;
+    border: 1px solid #e5e7eb;
+    background: #f8fafc;
+    flex-shrink: 0;
+  }
+  .itm-tk-ac-ph {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    background: #eef2f7;
+    flex-shrink: 0;
+    display: inline-block;
+  }
   #imgSearchModal { z-index: 1200; }
   .modal-backdrop.img-search-backdrop { z-index: 1190; }
   .img-subfilter-row { margin-top: 8px; }
@@ -425,11 +443,11 @@
                       </svg>
                     {% if useri.langSet == 0 %}Namba ya muamala{% else %}Transaction code{% endif %}</a>
 
-                        <div role="separator" class="dropdown-divider"></div>
+           
 
 
 
-                   
+ <div role="separator" class="dropdown-divider"></div>                   
 <a class="dropdown-item searchBarBtn" data-partner=1 href="/Employees">
                       <span class="mx-1" >
                             <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-users">
@@ -443,6 +461,17 @@
                       {% if useri.langSet == 0 %}Utambulisho wa Mshilika {% else %}Partner Identification{% endif %} 
                       
                     </a>
+
+
+                    <div role="separator" class="dropdown-divider"></div>
+                    <a class="dropdown-item openItemTrackModal" href="#">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather mx-1 feather-activity">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                      </svg>
+                      {% if useri.langSet == 0 %}Mwenendo wa Bidhaa{% else %}Item tracking{% endif %}
+                    </a>
+
+                      
 
                    {% endif %}
 
@@ -958,6 +987,8 @@ let shwCo = false
                       </svg>
                     {% if useri.langSet == 0 %}Namba ya muamala{% else %}Transaction code{% endif %}</a>
 
+
+
                         <div role="separator" class="dropdown-divider"></div>
                   
                     <a class="dropdown-item py-2 searchBarBtn" data-partner=1 href="/Employees">
@@ -974,7 +1005,13 @@ let shwCo = false
                       
                     </a>
 
-                   <div role="separator" class="dropdown-divider"></div>
+                    <div role="separator" class="dropdown-divider"></div>
+                    <a class="dropdown-item py-2 openItemTrackModal" href="#">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather mx-1 feather-activity">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                      </svg>
+                      {% if useri.langSet == 0 %}Mwenendo wa Bidhaa{% else %}Item tracking{% endif %}
+                    </a>
 
                     {% endif %}
               
@@ -6229,7 +6266,7 @@ if ( $('[type="date"]').prop('type') != 'date' ) {
 
     {% block lughaFirst %}
        <script src="{% static 'js/lugha.js' %}?v=txn2"></script>
-       <script src="{% static 'js/txn-list.js' %}?v=tl4"></script>
+       <script src="{% static 'js/txn-list.js' %}?v=tl5"></script>
     {% endblock %}
 
     <script src="{% static 'js/userprofile.js' %}"></script>
@@ -6272,6 +6309,9 @@ if ( $('[type="date"]').prop('type') != 'date' ) {
       <script src="{% static 'js/stoku.js' %}?v=mrg1"></script>
     {% endif %}  
 
+    {% if duka.Interprise %}
+      <script src="{% static 'js/riports/InventoryRiport/itemTrack.js' %}?v=trk8"></script>
+    {% endif %}
     {% block forItems %}{% endblock %}
     {% block billmpya %}{% endblock %}
 
@@ -6294,6 +6334,116 @@ if ( $('[type="date"]').prop('type') != 'date' ) {
 
     <input type="file" id="imgSearchCamera" accept="image/*" capture="environment" hidden>
     <input type="file" id="imgSearchGallery" accept="image/*" hidden>
+
+    {% if duka.Interprise %}
+    <!-- QUICK ITEM MOVEMENT TRACK MODAL -->
+    <div class="modal fade" id="itemTrackModal" tabindex="-1" role="dialog" aria-labelledby="itemTrackModalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable" style="max-width:96vw;width:1100px;margin:0.5rem auto;" role="document">
+        <div class="modal-content" style="min-height:70vh;">
+          <div class="modal-header py-2">
+            <h5 class="modal-title" id="itemTrackModalTitle">
+              {% if useri.langSet == 0 %}Mwenendo wa Bidhaa{% else %}Item Movement Track{% endif %}
+            </h5>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+          </div>
+          <div class="modal-body p-3">
+            <p class="text-muted smallFont mb-3">
+              {% if useri.langSet == 0 %}
+                Chagua bidhaa na muda. Utapata kianzio, kisha kila kitendo (manunuzi, mauzo, uhamisho, n.k.) kwa tarehe yake, na kufunga.
+              {% else %}
+                Choose an item and a period. You will see opening qty, every inflow/outflow (each purchase, sale, transfer) by date, then closing qty.
+              {% endif %}
+            </p>
+            <div class="row">
+              <div class="col-md-4">
+                <div class="form-group row mb-2">
+                  <div class="col-3 col-md-2 text-right weight600 smallFont pt-1">{% if useri.langSet == 0 %}Tawi{% else %}Branch{% endif %}</div>
+                  <div class="col-9 col-md-10">
+                    <select class="custom-select latoFont darkblue weight600 smallFont" id="itmTkBranch"
+                      onchange="vali=$(this).val();$(this).css('color',`${Number(vali)==Number('{{duka.id}}')?'blue':'brown'}`);if($('#itmTkBidhaa').val()) loadItemTrack()">
+                      <option value="{{duka.id}}" selected>{{duka.name | title}}</option>
+                      {% for m in matawi %}
+                        <option value="{{m.Interprise.id}}">{{m.Interprise.name | title}}</option>
+                      {% endfor %}
+                      {% if matawi %}
+                        <option value="0">{% if useri.langSet == 0 %}Yote{% else %}All{% endif %}</option>
+                      {% endif %}
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-8">
+                <div class="form-group row mb-2">
+                  <div class="col-3 col-md-2 text-right weight600 smallFont pt-1">{% if useri.langSet == 0 %}Bidhaa{% else %}Item{% endif %}</div>
+                  <div class="col-9 col-md-10">
+                    <input type="text" class="form-control form-control-sm smallFont" id="itmTkSearch" autocomplete="off"
+                      placeholder="{% if useri.langSet == 0 %}Tafuta jina au namba ya bidhaa...{% else %}Search item name or code...{% endif %}">
+                    <input type="hidden" id="itmTkBidhaa" value="">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <div class="col-6 col-md-3">
+                <label class="smallFont weight600 brown mb-1">{% if useri.langSet == 0 %}Kuanzia{% else %}From{% endif %}</label>
+                <input type="date" class="form-control form-control-sm" id="itmTkFrom">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="smallFont weight600 brown mb-1">{% if useri.langSet == 0 %}Hadi{% else %}To{% endif %}</label>
+                <input type="date" class="form-control form-control-sm" id="itmTkTo">
+              </div>
+              <div class="col-12 col-md-6 d-flex align-items-end mt-2 mt-md-0">
+                <button type="button" class="btn btn-sm btn-primary mr-2" onclick="loadItemTrack()">
+                  {% if useri.langSet == 0 %}Onesha{% else %}Show{% endif %}
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="itmTkPrint" style="display:none">
+                  {% if useri.langSet == 0 %}Chapisha{% else %}Print{% endif %}
+                </button>
+              </div>
+            </div>
+            <div id="itmTkEmpty" class="text-muted py-3">
+              {% if useri.langSet == 0 %}Tafuta na uchague bidhaa ili kuona mwenendo.{% else %}Search and select an item to see its movement.{% endif %}
+            </div>
+            <div id="itmTkResult" style="display:none">
+              <div class="d-flex align-items-start mb-2">
+                <div id="itmTkImgWrap" class="mr-3 flex-shrink-0" style="display:none;">
+                  <img id="itmTkImg" src="" alt="" style="width:72px;height:72px;object-fit:contain;border:1px solid #e5e7eb;border-radius:8px;background:#f8fafc;">
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <h6 class="weight600 mb-1" id="itmTkTitle"></h6>
+                  <p class="smallFont text-muted mb-0" id="itmTkPeriod"></p>
+                </div>
+              </div>
+              <div class="table-responsive mb-3" style="max-width:720px">
+                <table class="table table-sm mb-0">
+                  <tbody id="itmTkSummary"></tbody>
+                </table>
+              </div>
+              <div class="table-responsive" style="max-height:48vh;overflow:auto;">
+                <table class="table table-sm table-hover latoFont mb-0" style="min-width:860px">
+                  <thead>
+                    <tr>
+                      <th>{% if useri.langSet == 0 %}Tarehe{% else %}Date{% endif %}</th>
+                      <th>{% if useri.langSet == 0 %}Aina{% else %}Type{% endif %}</th>
+                      <th class="text-right">{% if useri.langSet == 0 %}Kuingia{% else %}In{% endif %}</th>
+                      <th class="text-right">{% if useri.langSet == 0 %}Kutoka{% else %}Out{% endif %}</th>
+                      <th class="text-right">{% if useri.langSet == 0 %}Salio{% else %}Balance{% endif %}</th>
+                      <th>{% if useri.langSet == 0 %}Rejea{% else %}Ref{% endif %}</th>
+                      <th>{% if useri.langSet == 0 %}Mhusika{% else %}Recorded by{% endif %}</th>
+                      <th>{% if useri.langSet == 0 %}Tawi{% else %}Branch{% endif %}</th>
+                    </tr>
+                  </thead>
+                  <tbody id="itmTkBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <input type="hidden" id="itmTkDuka" value="{{duka.name}}">
+            <input type="hidden" id="itmTkUser" value="{{useri.user.first_name}} {{useri.user.last_name}}">
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
 
     <!-- IMAGE SEARCH RESULTS MODAL -->
     <div class="modal fade" id="imgSearchModal" tabindex="-1" role="dialog" aria-hidden="true">

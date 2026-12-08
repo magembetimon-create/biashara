@@ -25,7 +25,7 @@ function placedataTotable(data){
          <th> ${lang('Idadi','Quantity')} </th>      
          <th> ${lang('Thamani(Jumla)','Cost(Total)')} </th>
          <th> ${lang('Thamani kwa Mauzo','Value for Sales')}</th>
-         <th>Action</th>
+         <th class="stoku-action-cell">Action</th>
      </tr>
  </thead>
  <tbody id="products_list">`
@@ -133,8 +133,8 @@ function placedataTotable(data){
                 <td class="maroon">${Number(itm.thamani).toLocaleString()}</td>
                 <td class="greyscale">${Number(itm.thamaniM).toLocaleString()}</td>  
            
-             <td >
-             <div class="d-flex">
+             <td class="stoku-action-cell">
+             <div class="d-flex flex-nowrap">
  
                  <button data-target="#wasambazaji-modal" data-toggle="modal" onclick="$('#form-wasambazaji').data({edit:1,value:${itm.id}});$('#sambazaji-jina').val('${itm.jina}');$('#sambazaji-sehemu').val('${itm.addres}');$('.sambCode').val(${itm.code});$('#sambazaji-simu').val('${itm.simu1}');$('#sambazaji-simu2').val('${itm.simu2}');$('#sambazaji-mail').val('${itm.email ||'' }')"  data-id=${itm.id} class="btn btn-default btn-sm">
                       <svg width="1.2em" height="1.2em" viewBox="0 0 16 16" class="bi bi-pencil-square" fill="currentColor" xmlns="http://www.w3.org/2000/svg">

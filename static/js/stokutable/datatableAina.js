@@ -47,7 +47,7 @@ let trp = `
         <th> ${lang('Idadi','Quantity')} </th>      
         <th> ${lang('Thamani(Jumla)','Cost(Total)')} </th>
         <th> ${lang('Thamani kwa Kuuza(Jumla)','Value for Sales(Total)')}</th>
-        <th>Action</th>
+        <th class="stoku-action-cell">Action</th>
     </tr>
 </thead>
 <tbody id="products_list">`
@@ -179,8 +179,8 @@ let idadi_item=0,zilizopo=0,thamani=0,mauzo_tegemeo=0,num=0
           
            
         trp+=` 
-            <td >
-            <div class="d-flex">
+            <td class="stoku-action-cell">
+            <div class="d-flex flex-nowrap">
 
                 <button data-target="#aina-modal" data-toggle="modal" onclick="$('#aina-form').data({edit:1,value:${itm.id === '__uncategorized__' ? 0 : itm.id}});$('#aina-name').val('${tbAttrText(itm.jina, lang('Bila Aina', 'Uncategorized'))}');$('#mahi-data').selectpicker('val','${itm.kundi_id || 0}')" data-id="${itm.id === '__uncategorized__' ? '' : itm.id}" class="btn btn-default btn-sm${itm.id === '__uncategorized__' ? ' d-none' : ''}">
                      <svg width="1.2em" height="1.2em" viewBox="0 0 16 16" class="bi bi-pencil-square" fill="currentColor" xmlns="http://www.w3.org/2000/svg">

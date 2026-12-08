@@ -54,17 +54,6 @@
   }
   table.txn-list tbody td:last-child {
     border-bottom: 0 !important;
-    justify-content: flex-end;
-  }
-  table.txn-list tbody td.txn-action-cell,
-  table.txn-list tbody td:has(.bi-eye),
-  table.txn-list tbody td:has(.fa-eye) {
-    display: none !important;
-  }
-  table.txn-list tbody td:has(+ td.txn-action-cell),
-  table.txn-list tbody td:has(+ td:has(.bi-eye)),
-  table.txn-list tbody td:has(+ td:has(.fa-eye)) {
-    border-bottom: 0 !important;
   }
   table.txn-list tbody td::before {
     content: attr(data-label);
@@ -83,9 +72,71 @@
   table.txn-list tbody td[data-label="#"] {
     display: none !important;
   }
-  table.txn-list tbody td.txn-action-cell::before {
-    content: none;
+  /* Keep view/edit/delete visible as a card footer on small screens */
+  table.txn-list tbody td.txn-action-cell,
+  table.txn-list tbody td.stoku-action-cell,
+  table.txn-list tbody td:has(.bi-eye),
+  table.txn-list tbody td:has(.fa-eye),
+  table.txn-list tbody td:has(.bi-pencil-square),
+  table.txn-list tbody td:has(.bi-trash),
+  table.txn-list tbody td:has(.action-btn) {
+    display: flex !important;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    background: #f8fafc;
+    border-radius: 0 0 10px 10px;
+    border-bottom: 0 !important;
+    padding: 10px 12px !important;
+    white-space: nowrap !important;
+  }
+  table.txn-list tbody td.txn-action-cell::before,
+  table.txn-list tbody td.stoku-action-cell::before,
+  table.txn-list tbody td:has(.bi-eye)::before,
+  table.txn-list tbody td:has(.fa-eye)::before,
+  table.txn-list tbody td:has(.bi-pencil-square)::before,
+  table.txn-list tbody td:has(.bi-trash)::before,
+  table.txn-list tbody td:has(.action-btn)::before {
+    content: none !important;
+    display: none !important;
     flex: 0;
+  }
+  table.txn-list tbody td.txn-action-cell .d-flex,
+  table.txn-list tbody td.stoku-action-cell .d-flex,
+  table.txn-list tbody td:has(.bi-eye) .d-flex,
+  table.txn-list tbody td:has(.bi-pencil-square) .d-flex,
+  table.txn-list tbody td:has(.bi-trash) .d-flex {
+    display: inline-flex !important;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+  }
+  table.txn-list tbody td.txn-action-cell .btn,
+  table.txn-list tbody td.stoku-action-cell .btn,
+  table.txn-list tbody td:has(.bi-eye) .btn,
+  table.txn-list tbody td:has(.bi-pencil-square) .btn,
+  table.txn-list tbody td:has(.bi-trash) .btn,
+  table.txn-list tbody td:has(.action-btn) .btn {
+    flex: 0 0 auto;
+    padding: 0.28rem 0.45rem;
+    line-height: 1;
+  }
+  table.txn-list tbody td:has(+ td.txn-action-cell),
+  table.txn-list tbody td:has(+ td.stoku-action-cell),
+  table.txn-list tbody td:has(+ td:has(.bi-eye)),
+  table.txn-list tbody td:has(+ td:has(.bi-pencil-square)),
+  table.txn-list tbody td:has(+ td:has(.bi-trash)),
+  table.txn-list tbody td:has(+ td:has(.action-btn)) {
+    border-bottom: 0 !important;
+  }
+  body.theme-dark table.txn-list tbody td.txn-action-cell,
+  body.theme-dark table.txn-list tbody td.stoku-action-cell,
+  body.theme-dark table.txn-list tbody td:has(.bi-eye),
+  body.theme-dark table.txn-list tbody td:has(.bi-pencil-square),
+  body.theme-dark table.txn-list tbody td:has(.bi-trash),
+  body.theme-dark table.txn-list tbody td:has(.action-btn) {
+    background: #1f2937;
   }
   .dataTables_wrapper {
     overflow: visible !important;

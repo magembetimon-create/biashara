@@ -1,28 +1,83 @@
 
-$(document).ready(function () {
-  $('#trackFrom').val(moment().startOf('month').format('YYYY-MM-DD'))
-  $('#trackTo').val(moment().format('YYYY-MM-DD'))
+var ITEM_TRACK_MODAL_MAP = {
+  Matawini: '#itmTkBranch',
+  itemTrackSearch: '#itmTkSearch',
+  selectedBidhaa: '#itmTkBidhaa',
+  trackFrom: '#itmTkFrom',
+  trackTo: '#itmTkTo',
+  itemTrackEmpty: '#itmTkEmpty',
+  itemTrackResult: '#itmTkResult',
+  PrintItemTrack: '#itmTkPrint',
+  itemTrackTitle: '#itmTkTitle',
+  itemTrackPeriod: '#itmTkPeriod',
+  itemTrackSummary: '#itmTkSummary',
+  itemTrackBody: '#itmTkBody',
+  itemTrackDuka: '#itmTkDuka',
+  itemTrackUser: '#itmTkUser',
+  itemTrackImg: '#itmTkImg',
+  itemTrackImgWrap: '#itmTkImgWrap'
+}
 
-  $('#itemTrackSearch').autocomplete({
+var ITEM_TRACK_CTX = null
+
+function setItemTrackCtx(ctx) {
+  ITEM_TRACK_CTX = ctx || null
+}
+
+function withItemTrackCtx(ctx, fn) {
+  // Keep ctx for async work started inside fn (e.g. loadItemTrack AJAX).
+  // Caller should clear with setItemTrackCtx(null) when leaving that view.
+  var prev = ITEM_TRACK_CTX
+  ITEM_TRACK_CTX = ctx || null
+  try {
+    return fn()
+  } catch (err) {
+    ITEM_TRACK_CTX = prev
+    throw err
+  }
+}
+
+function itemTrackModalOpen() {
+  var $m = $('#itemTrackModal')
+  return $m.length && ($m.hasClass('show') || $m.data('bs.modal') && $m.data('bs.modal')._isShown)
+}
+
+function itSel(id) {
+  if (ITEM_TRACK_CTX && ITEM_TRACK_CTX[id]) {
+    var $forced = $(ITEM_TRACK_CTX[id])
+    if ($forced.length) return $forced
+  }
+  var modalSel = ITEM_TRACK_MODAL_MAP[id]
+  if (modalSel && itemTrackModalOpen() && $(modalSel).length) return $(modalSel)
+  if (modalSel && !$('#' + id).length && $(modalSel).length) return $(modalSel)
+  return $('#' + id)
+}
+
+function bindItemTrackSearch($input) {
+  if (!$input || !$input.length || $input.data('itmTkBound')) return
+  $input.data('itmTkBound', 1)
+  $input.autocomplete({
     minLength: 1,
+    appendTo: $input.closest('#itemTrackModal').length ? '#itemTrackModal .modal-content' : 'body',
     source: function (request, response) {
       $.ajax({
         type: 'POST',
         url: '/riport/ItemTrackSearch',
         data: {
           q: request.term,
-          d: $('#Matawini').val(),
+          d: itSel('Matawini').val(),
           csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
         }
       }).then(function (data) {
-        const items = (data && data.items) ? data.items : []
+        var items = (data && data.items) ? data.items : []
         response(items.map(function (it) {
           return {
             label: it.label,
             value: it.label,
             id: it.id,
             unit: it.unit || '',
-            name: it.name
+            name: it.name,
+            img: it.img || ''
           }
         }))
       }).catch(function () {
@@ -30,28 +85,83 @@ $(document).ready(function () {
       })
     },
     select: function (e, ui) {
-      $('#selectedBidhaa').val(ui.item.id)
-      $('#itemTrackSearch').val(ui.item.label)
+      itSel('selectedBidhaa').val(ui.item.id)
+      $input.val(ui.item.label)
+      setItemTrackImg(ui.item.img || '')
       loadItemTrack()
+      return false
     }
   })
-
-  $('#itemTrackSearch').on('input', function () {
-    $('#selectedBidhaa').val('')
+  if ($input.data('ui-autocomplete')) {
+    $input.autocomplete('instance')._renderItem = function (ul, item) {
+      var imgHtml = item.img
+        ? '<img src="' + String(item.img).replace(/"/g, '') + '" alt="" class="itm-tk-ac-thumb">'
+        : '<span class="itm-tk-ac-ph"></span>'
+      return $('<li>').append(
+        $('<div class="d-flex align-items-center">').append(imgHtml).append(
+          $('<span class="ml-2">').text(item.label)
+        )
+      ).appendTo(ul)
+    }
+  }
+  $input.on('input', function () {
+    itSel('selectedBidhaa').val('')
+    setItemTrackImg('')
   })
+}
+
+function setItemTrackImg(url) {
+  var $img = itSel('itemTrackImg')
+  var $wrap = itSel('itemTrackImgWrap')
+  if (!$img.length && !$wrap.length) return
+  var src = String(url || '').trim()
+  var $ph = $wrap.length ? $wrap.find('.sr-itm-tk-photo-ph, #srItmTkImgPh, #itmTkImgPh, #itemTrackImgPh') : $()
+  if (src) {
+    $img.attr('src', src).show()
+    if ($wrap.length) {
+      $wrap.show().addClass('has-img')
+    }
+    if ($ph.length) $ph.hide()
+  } else {
+    $img.attr('src', '').hide()
+    if ($wrap.length) {
+      // Keep a visible photo frame in stock-panel track view; hide only legacy wraps.
+      if ($wrap.is('#srItmTkImgWrap') || $wrap.hasClass('sr-itm-tk-photo')) {
+        $wrap.show().removeClass('has-img')
+        if ($ph.length) $ph.show()
+      } else {
+        $wrap.hide().removeClass('has-img')
+      }
+    }
+  }
+}
+
+function initItemTrackDefaults() {
+  if (!itSel('trackFrom').val()) {
+    itSel('trackFrom').val(moment().startOf('month').format('YYYY-MM-DD'))
+  }
+  if (!itSel('trackTo').val()) {
+    itSel('trackTo').val(moment().format('YYYY-MM-DD'))
+  }
+  bindItemTrackSearch($('#itemTrackSearch'))
+  bindItemTrackSearch($('#itmTkSearch'))
+}
+
+$(document).ready(function () {
+  initItemTrackDefaults()
 })
 
 function actorLabel(ev) {
-  const name = (ev.by || '').trim()
+  var name = (ev.by || '').trim()
   if (ev.by_kind === 'waiter') {
-    const tag = lang('Iliuzwa na waiter', 'Sold by waiter')
+    var tag = lang('Iliuzwa na waiter', 'Sold by waiter')
     return name ? (tag + ': ' + name) : tag
   }
   return name
 }
 
 function kindLabel(kind) {
-  const map = {
+  var map = {
     purchase: lang('Manunuzi', 'Purchase'),
     added: lang('Kuongezwa', 'Added'),
     production: lang('Uzalishaji', 'Production'),
@@ -72,25 +182,27 @@ function kindLabel(kind) {
 }
 
 function qtyCell(n) {
-  const v = Number(n) || 0
+  var v = Number(n) || 0
   if (!v) return ''
   return floatValue(v)
 }
 
 function loadItemTrack() {
-  const bidhaa = Number($('#selectedBidhaa').val() || 0)
+  var ctx = ITEM_TRACK_CTX
+  var bidhaa = Number(itSel('selectedBidhaa').val() || 0)
   if (!bidhaa) {
     toastr.warning(lang('Chagua bidhaa kwanza', 'Select an item first'), lang('Taarifa', 'Info'), { timeOut: 2500 })
     return
   }
-  const from = $('#trackFrom').val()
-  const to = $('#trackTo').val()
+  var from = itSel('trackFrom').val()
+  var to = itSel('trackTo').val()
   if (!from || !to) {
     toastr.warning(lang('Weka tarehe ya kuanzia na hadi', 'Set from and to dates'), lang('Taarifa', 'Info'), { timeOut: 2500 })
     return
   }
-  const tf = moment(from).startOf('day').format()
-  const tt = moment(to).endOf('day').format()
+  var branch = itSel('Matawini').val()
+  var tf = moment(from).startOf('day').format()
+  var tt = moment(to).endOf('day').format()
 
   $('#loadMe').modal('show')
   $.ajax({
@@ -98,130 +210,154 @@ function loadItemTrack() {
     url: '/riport/ItemTrackData',
     data: {
       bidhaa: bidhaa,
-      d: $('#Matawini').val(),
+      d: branch,
       tf: tf,
       tt: tt,
       csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
     }
   }).then(function (resp) {
     $('#loadMe').modal('hide')
-    hideLoading()
-    if (!resp || !resp.success) {
-      toastr.error(lang('Taarifa hazikupatikana', 'Could not load data'), lang('Hitilafu', 'Error'), { timeOut: 3000 })
-      return
+    if (typeof hideLoading === 'function') hideLoading()
+    var prev = ITEM_TRACK_CTX
+    ITEM_TRACK_CTX = ctx
+    try {
+      if (!resp || !resp.success) {
+        toastr.error(lang('Taarifa hazikupatikana', 'Could not load data'), lang('Hitilafu', 'Error'), { timeOut: 3000 })
+        itSel('itemTrackEmpty').text(lang('Taarifa hazikupatikana', 'Could not load data')).show()
+        return
+      }
+      renderItemTrack(resp, from, to)
+    } finally {
+      ITEM_TRACK_CTX = prev || ctx
     }
-    renderItemTrack(resp, from, to)
   }).catch(function () {
     $('#loadMe').modal('hide')
-    hideLoading()
-    toastr.error(lang('Hitilafu ya muunganiko', 'Connection error'), lang('Hitilafu', 'Error'), { timeOut: 3000 })
+    if (typeof hideLoading === 'function') hideLoading()
+    var prev = ITEM_TRACK_CTX
+    ITEM_TRACK_CTX = ctx
+    try {
+      toastr.error(lang('Hitilafu ya muunganiko', 'Connection error'), lang('Hitilafu', 'Error'), { timeOut: 3000 })
+      itSel('itemTrackEmpty').text(lang('Hitilafu ya muunganiko', 'Connection error')).show()
+    } finally {
+      ITEM_TRACK_CTX = prev || ctx
+    }
   })
 }
 
 function renderItemTrack(resp, from, to) {
-  const item = resp.item || {}
-  const unit = item.unit ? ` (${item.unit})` : ''
-  $('#itemTrackEmpty').hide()
-  $('#itemTrackResult').show()
-  $('#PrintItemTrack').show()
-  $('#itemTrackTitle').text((item.name || '') + (item.namba ? ' — ' + item.namba : '') + (item.aina ? ' · ' + item.aina : ''))
-  $('#itemTrackPeriod').html(
+  var item = resp.item || {}
+  var unit = item.unit ? ' (' + item.unit + ')' : ''
+  itSel('itemTrackEmpty').hide()
+  itSel('itemTrackResult').show()
+  itSel('PrintItemTrack').show()
+  setItemTrackImg(item.img || '')
+  itSel('itemTrackTitle').text((item.name || '') + (item.namba ? ' — ' + item.namba : '') + (item.aina ? ' · ' + item.aina : ''))
+  itSel('itemTrackPeriod').html(
     lang('Kuanzia', 'From') + ' <span class="brown">' + moment(from).format('DD/MM/YYYY') + '</span> ' +
     lang('hadi', 'to') + ' <span class="brown">' + moment(to).format('DD/MM/YYYY') + '</span>' +
     (unit ? ' · ' + lang('Kipimo', 'Unit') + ': ' + item.unit : '')
   )
 
-  const events = resp.events || []
+  var events = resp.events || []
 
-  $('#itemTrackSummary').html(`
-    <tr class="weight600" style="background-color: rgba(160, 57, 49, 0.13)">
-      <td>${lang('Idadi kufungua','Opening qty')}</td>
-      <td class="text-right">${floatValue(resp.open_qty)}</td>
-    </tr>
-    <tr>
-      <td>${lang('Zilizoingia','In')}</td>
-      <td class="text-right" style="color:green">${floatValue(resp.qty_in)}</td>
-    </tr>
-    <tr>
-      <td>${lang('Zilizotoka','Out')}</td>
-      <td class="text-right" style="color:brown">${floatValue(resp.qty_out)}</td>
-    </tr>
-    <tr class="weight600">
-      <td>${lang('Idadi kufunga','Closing qty')}</td>
-      <td class="text-right">${floatValue(resp.close_qty)}</td>
-    </tr>
-    <tr>
-      <td class="text-muted">${lang('Miamala','Movements')}</td>
-      <td class="text-right text-muted">${events.length}</td>
-    </tr>
-    <tr>
-      <td class="text-muted">${lang('Idadi sasa','Current qty')}</td>
-      <td class="text-right text-muted">${floatValue(resp.current_qty)}</td>
-    </tr>
-  `)
+  itSel('itemTrackSummary').html(
+    '<tr class="weight600" style="background-color: rgba(160, 57, 49, 0.13)">' +
+      '<td>' + lang('Idadi kufungua', 'Opening qty') + '</td>' +
+      '<td class="text-right">' + floatValue(resp.open_qty) + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td>' + lang('Zilizoingia', 'In') + '</td>' +
+      '<td class="text-right" style="color:green">' + floatValue(resp.qty_in) + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td>' + lang('Zilizotoka', 'Out') + '</td>' +
+      '<td class="text-right" style="color:brown">' + floatValue(resp.qty_out) + '</td>' +
+    '</tr>' +
+    '<tr class="weight600">' +
+      '<td>' + lang('Idadi kufunga', 'Closing qty') + '</td>' +
+      '<td class="text-right">' + floatValue(resp.close_qty) + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td class="text-muted">' + lang('Miamala', 'Movements') + '</td>' +
+      '<td class="text-right text-muted">' + events.length + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td class="text-muted">' + lang('Idadi sasa', 'Current qty') + '</td>' +
+      '<td class="text-right text-muted">' + floatValue(resp.current_qty) + '</td>' +
+    '</tr>'
+  )
 
   if (!events.length) {
-    $('#itemTrackBody').html(`<tr><td colspan="8" class="text-muted">${lang('Hakuna miamala kwenye muda huu','No movements in this period')}</td></tr>`)
+    itSel('itemTrackBody').html('<tr><td colspan="8" class="text-muted">' + lang('Hakuna miamala kwenye muda huu', 'No movements in this period') + '</td></tr>')
     return
   }
 
-  let rows = `
-    <tr>
-      <td>${moment(from).format('DD/MM/YYYY')}</td>
-      <td class="weight600">${lang('Kianzio','Opening')}</td>
-      <td></td>
-      <td></td>
-      <td class="text-right weight600">${floatValue(resp.open_qty)}</td>
-      <td></td>
-      <td></td>
-      <td></td>
-    </tr>`
+  var rows =
+    '<tr>' +
+      '<td>' + moment(from).format('DD/MM/YYYY') + '</td>' +
+      '<td class="weight600">' + lang('Kianzio', 'Opening') + '</td>' +
+      '<td></td><td></td>' +
+      '<td class="text-right weight600">' + floatValue(resp.open_qty) + '</td>' +
+      '<td></td><td></td><td></td>' +
+    '</tr>'
 
   events.forEach(function (ev) {
-    const note = ev.note ? ` <span class="text-muted smallFont">${ev.note}</span>` : ''
-    rows += `
-      <tr>
-        <td class="noWordCut">${ev.tarehe ? moment(ev.tarehe).format('DD/MM/YYYY HH:mm') : ''}</td>
-        <td>${kindLabel(ev.kind)}${note}</td>
-        <td class="text-right" style="color:green">${qtyCell(ev.qty_in)}</td>
-        <td class="text-right" style="color:brown">${qtyCell(ev.qty_out)}</td>
-        <td class="text-right">${floatValue(ev.balance)}</td>
-        <td>${ev.code || ''}</td>
-        <td class="noWordCut">${actorLabel(ev)}</td>
-        <td>${ev.dukaN || ''}</td>
-      </tr>`
+    var note = ev.note ? ' <span class="text-muted smallFont">' + ev.note + '</span>' : ''
+    rows +=
+      '<tr>' +
+        '<td class="noWordCut">' + (ev.tarehe ? moment(ev.tarehe).format('DD/MM/YYYY HH:mm') : '') + '</td>' +
+        '<td>' + kindLabel(ev.kind) + note + '</td>' +
+        '<td class="text-right" style="color:green">' + qtyCell(ev.qty_in) + '</td>' +
+        '<td class="text-right" style="color:brown">' + qtyCell(ev.qty_out) + '</td>' +
+        '<td class="text-right">' + floatValue(ev.balance) + '</td>' +
+        '<td>' + (ev.code || '') + '</td>' +
+        '<td class="noWordCut">' + actorLabel(ev) + '</td>' +
+        '<td>' + (ev.dukaN || '') + '</td>' +
+      '</tr>'
   })
 
-  rows += `
-    <tr class="weight600">
-      <td>${moment(to).format('DD/MM/YYYY')}</td>
-      <td>${lang('Kufunga','Closing')}</td>
-      <td></td>
-      <td></td>
-      <td class="text-right">${floatValue(resp.close_qty)}</td>
-      <td></td>
-      <td></td>
-      <td></td>
-    </tr>`
+  rows +=
+    '<tr class="weight600">' +
+      '<td>' + moment(to).format('DD/MM/YYYY') + '</td>' +
+      '<td>' + lang('Kufunga', 'Closing') + '</td>' +
+      '<td></td><td></td>' +
+      '<td class="text-right">' + floatValue(resp.close_qty) + '</td>' +
+      '<td></td><td></td><td></td>' +
+    '</tr>'
 
-  $('#itemTrackBody').html(rows)
+  itSel('itemTrackBody').html(rows)
 }
 
-$('body').on('click', '#PrintItemTrack', function () {
-  const result = document.getElementById('itemTrackResult')
+function openItemTrackModal(e) {
+  if (e) e.preventDefault()
+  if (typeof closeSmallSearch === 'function') closeSmallSearch()
+  $('body').removeClass('small-search-open')
+  $('#smallSearchPop').hide().attr('aria-hidden', 'true')
+  initItemTrackDefaults()
+  $('#itemTrackModal').modal('show')
+  setTimeout(function () {
+    bindItemTrackSearch($('#itmTkSearch'))
+    $('#itmTkSearch').trigger('focus')
+  }, 250)
+}
+
+$('body').on('click', '.openItemTrackModal', openItemTrackModal)
+
+$('body').on('click', '#PrintItemTrack, #itmTkPrint, #srItmTkPrint', function () {
+  var result = itSel('itemTrackResult')[0]
   if (!result || result.style.display === 'none') {
     toastr.warning(lang('Onesha ripoti kwanza', 'Show the report first'), lang('Taarifa', 'Info'), { timeOut: 2500 })
     return
   }
-  const dukaName = $('#itemTrackDuka').val() || ''
-  const printedBy = ($('#itemTrackUser').val() || '').trim()
-  const title = ($('#itemTrackTitle').text() || '').trim()
-  const period = ($('#itemTrackPeriod').text() || '').trim()
-  const printDate = moment().format('ddd, DD MMM YYYY HH:mm')
-  const clone = result.cloneNode(true)
+  var dukaName = itSel('itemTrackDuka').val() || ''
+  var printedBy = (itSel('itemTrackUser').val() || '').trim()
+  var title = (itSel('itemTrackTitle').text() || '').trim()
+  var period = (itSel('itemTrackPeriod').text() || '').trim()
+  var printDate = moment().format('ddd, DD MMM YYYY HH:mm')
+  var clone = result.cloneNode(true)
   clone.querySelectorAll('button').forEach(function (el) { el.remove() })
 
-  const html = '<!DOCTYPE html>\n<html><head><meta charset="UTF-8"><title>' + dukaName + ' — ' +
+  var html = '<!DOCTYPE html>\n<html><head><meta charset="UTF-8"><title>' + dukaName + ' — ' +
     lang('Mwenendo wa Bidhaa', 'Item Movement Track') + '</title><style>' +
     'body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:16px}' +
     'h2,h4{margin:0 0 4px;text-align:center} table{width:100%;border-collapse:collapse;margin-top:10px}' +
@@ -236,7 +372,7 @@ $('body').on('click', '#PrintItemTrack', function () {
     clone.innerHTML +
     '<script>window.onload=function(){window.print();}<\/script></body></html>'
 
-  const win = window.open('', '_blank')
+  var win = window.open('', '_blank')
   if (win) {
     win.document.write(html)
     win.document.close()
