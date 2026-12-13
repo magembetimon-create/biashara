@@ -14,7 +14,7 @@
       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
       {% if useri.langSet == 0 %}Mwongozo wa matumizi{% else %}User manual{% endif %}
     </div>
-    <h1>{% if useri.langSet == 0 %}Jinsi ya kutumia TheBiashara{% else %}How to use TheBiashara{% endif %}</h1>
+    <h1>{% if useri.langSet == 0 %}Jinsi ya kutumia FanyaBiashara{% else %}How to use FanyaBiashara{% endif %}</h1>
     <p>
       {% if useri.langSet == 0 %}
       Chagua kipengele hapa chini. Utapata hatua fupi kwenye modal, na unaweza kuchapisha au kuhifadhi PDF ya maelekezo.
@@ -25,14 +25,7 @@
   </div>
 
   <div class="help-manual-note">
-    <div class="hm-warn-box">
-      {% if useri.langSet == 0 %}
-      <strong>Kumbuka:</strong> Sehemu ya malipo ya kuwezesha akaunti ya biashara bado inaendelea kukamilishwa. Usajiri na uendeshaji wa biashara vinapatikana; baadhi ya hatua za malipo zinaweza kubadilika.
-      {% else %}
-      <strong>Note:</strong> Business-account payment/activation checkout is still being completed. You can register and run a business; some payment steps may change.
-      {% endif %}
-    </div>
-    <p class="mt-3 mb-0">
+    <p class="mb-0">
       <a href="/flyers" class="btn btn-sm btn-outline-primary">
         {% if useri.langSet == 0 %}Vipeperushi vya kutangaza app{% else %}App marketing flyers{% endif %}
       </a>
