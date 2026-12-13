@@ -1,35 +1,79 @@
 {% extends 'welcome.html' %}
+{% load static %}
 
 {% block content %}
-<div class="content-panel py-3 whiteBg"  id="Welcome"  style="margin-top:90px;min-height:60vh">
-    <div class="row latoFont">
-    <div class="col-md-8 pb-3">
-        <div id="ContactUs" class="termPanel mb-3">
-            <h4 class="mb-2">
-                {% if lang == 0 %}Mawasiliano{% else %}Contact us{% endif %}
-            </h4>
-        
-            <p>
-                {% if lang == 0 %}
-                 Kwa maelezo zaidi wasiliana nasi
-                {% else %}
-                  For more information feel free to contact us any time. 
-                {% endif %}
+<link rel="stylesheet" href="{% static 'css/help-manual.css' %}?v=hm1">
+<div class="help-manual content-panel py-3" id="Welcome" style="margin-top:90px;min-height:70vh">
+  <div class="help-manual-hero">
+    <div class="hm-badge">{% if lang0 %}Mwongozo wa matumizi{% else %}User manual{% endif %}</div>
+    <h1>{% if lang0 %}Jinsi ya kutumia TheBiashara{% else %}How to use TheBiashara{% endif %}</h1>
+    <p>
+      {% if lang0 %}
+      Chagua kipengele kusoma maelekezo. Baadhi ya vitendo vinahitaji kuingia kwenye akaunti.
+      {% else %}
+      Pick a topic to read the guide. Some actions require signing in.
+      {% endif %}
+    </p>
+  </div>
 
-                <h6 class="weight600">{% if lang == 0 %}Simu{% else %}Phone{% endif %}: +255 753202965</h6>
-                <h6 class="weight600">{% if lang == 0 %}Barua Pepe {% else %}email{% endif %}: service@fanyabiashara.com</h6>
-                <h6 class="weight600">{% if lang == 0 %}Anwani{% else %}Address{% endif %}: Buzuruga, Mwanza, Tanzania</h6>
-             </p>
-            
-        </div>
+  <div class="help-manual-note">
+    <div class="hm-warn-box">
+      {% if lang0 %}
+      <strong>Kumbuka:</strong> Sehemu ya malipo ya kuwezesha akaunti ya biashara bado inaendelea kukamilishwa.
+      {% else %}
+      <strong>Note:</strong> Business-account payment/activation checkout is still being completed.
+      {% endif %}
     </div>
+  </div>
 
-    
+  <div class="help-manual-grid">
+    {% for t in help_topics %}
+    <button type="button" class="help-topic-card" data-toggle="modal" data-target="#helpTopicModal-{{ t.slug }}">
+      <span class="hm-icon" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </span>
+      <h3>{{ t.title }}</h3>
+      <p>{{ t.summary }}</p>
+      <span class="hm-open">{% if lang0 %}Soma maelekezo{% else %}Read guide{% endif %}</span>
+    </button>
+    {% endfor %}
+  </div>
 
+  <div class="help-manual-contact">
+    <div class="hm-contact-card">
+      <h4>{% if lang0 %}Mawasiliano{% else %}Contact us{% endif %}</h4>
+      <p class="hm-line-item">{% if lang0 %}Simu{% else %}Phone{% endif %}: +255 753202965</p>
+      <p class="hm-line-item">{% if lang0 %}Barua pepe{% else %}Email{% endif %}: service@fanyabiashara.com</p>
+      <p class="hm-line-item">{% if lang0 %}Anwani{% else %}Address{% endif %}: Buzuruga, Mwanza, Tanzania</p>
+    </div>
+  </div>
 </div>
+
+{% for t in help_topics %}
+<div class="modal fade help-topic-modal" id="helpTopicModal-{{ t.slug }}" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ t.title }}</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      </div>
+      <div class="modal-body">
+        {% if t.note %}<div class="mb-3" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:0.7rem 0.85rem;font-size:0.88rem;">{{ t.note }}</div>{% endif %}
+        <ol class="hm-steps">
+          {% for step in t.steps %}<li>{{ step|safe }}</li>{% endfor %}
+        </ol>
+        {% if t.tip %}<div class="hm-tip"><strong>{% if lang0 %}Kidokezo{% else %}Tip{% endif %}:</strong> {{ t.tip }}</div>{% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light border" data-dismiss="modal">{% if lang0 %}Funga{% else %}Close{% endif %}</button>
+        <a class="btn btn-primary" target="_blank" rel="noopener" href="/help/manual/{{ t.slug }}?lang={% if lang0 %}0{% else %}1{% endif %}&autoprint=1">
+          {% if lang0 %}PDF / Chapisha{% else %}PDF / Print{% endif %}
+        </a>
+      </div>
+    </div>
+  </div>
 </div>
-
-
+{% endfor %}
 {% endblock %}
 
 {% block homepage %}/?lang={{lang}}{% endblock %}

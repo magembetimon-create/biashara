@@ -1,0 +1,117 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kipeperushi — Maduka | FanyaBiashara</title>
+  <link rel="stylesheet" href="{% static 'css/flyers.css' %}?v=fb3">
+</head>
+<body class="flyer-sheet">
+  <div class="flyer-toolbar">
+    <button type="button" class="fb-btn fb-btn-primary" onclick="window.print()">Chapisha / Hifadhi PDF</button>
+    <a class="fb-btn" href="/flyers">Rudi orodha</a>
+    <a class="fb-btn fb-btn-accent" href="{% static 'pics/flyers/flyer-maduka.jpg' %}" download>Pakua picha</a>
+  </div>
+
+  <article class="flyer-page business">
+    <div class="flyer-accent-bar" aria-hidden="true"></div>
+    <div class="flyer-inner">
+      <div class="flyer-brand">
+        <img src="{% static 'pics/logowithtext.svg' %}" alt="FanyaBiashara">
+      </div>
+
+      <div class="flyer-kicker">Kwa wamiliki wa maduka</div>
+      <h1 class="flyer-headline">Simamia Duka Lako Kidigitali</h1>
+      <p class="flyer-sub">
+        Stock, matawi, wafanyakazi, mapato, matumizi na mauzo mtandaoni — yote kwa pamoja.
+        Tangaza bidhaa zako na pokea oda moja kwa moja kutoka kwa wateja.
+      </p>
+
+      <div class="flyer-features">
+        <div class="flyer-feature">
+          <div class="ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          </div>
+          <div>
+            <h3>Stock Management</h3>
+            <p>Fuatilia bidhaa zinazoingia na kutoka, salio, na mwenendo wa stoku kwa urahisi.</p>
+          </div>
+        </div>
+
+        <div class="flyer-feature">
+          <div class="ico orange" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <div>
+            <h3>Branch Management</h3>
+            <p>Simamia matawi na hamisha bidhaa kutoka tawi hadi tawi kwa udhibiti kamili.</p>
+          </div>
+        </div>
+
+        <div class="flyer-feature">
+          <div class="ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <div>
+            <h3>Mapato &amp; Matumizi</h3>
+            <p>Rekodi mauzo, malipo, na matumizi — uone faida ya biashara kwa wakati halisi.</p>
+          </div>
+        </div>
+
+        <div class="flyer-feature">
+          <div class="ico orange" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div>
+            <h3>Usimamizi wa Wafanyakazi</h3>
+            <p>Wapa ruhusa: nani auza, anunue, aone ripoti, au asifanye — wewe unadhibiti.</p>
+          </div>
+        </div>
+
+        <div class="flyer-feature">
+          <div class="ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          </div>
+          <div>
+            <h3>E-commerce &amp; Marketing</h3>
+            <p>Tangaza bidhaa kwa wateja. Wateja wanaweza kuagiza moja kwa moja kutoka dukani.</p>
+          </div>
+        </div>
+
+        <div class="flyer-feature">
+          <div class="ico orange" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <div>
+            <h3>Location &amp; Mawasiliano</h3>
+            <p>Onesha eneo la biashara kwenye Google Map, namba, na gumzo na wateja.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flyer-cta">
+        <div>
+          <h4>Anza Bure — FanyaBiashara</h4>
+          <p>Simamia biashara yako kidigitali leo.</p>
+        </div>
+        <a class="url" href="https://fanyabiashara.com" target="_blank" rel="noopener">fanyabiashara.com</a>
+      </div>
+
+      <div class="flyer-bottom">
+        <div>
+          <a class="site-link" href="https://fanyabiashara.com" target="_blank" rel="noopener">www.fanyabiashara.com</a>
+          <p class="contacts">
+            service@fanyabiashara.com<br>
+            +255 753 202 965 · Manage &amp; connect to Business
+          </p>
+        </div>
+        <div>
+          <img class="flyer-qr" src="{% static 'pics/flyers/qr-fanyabiashara.png' %}" alt="QR code fanyabiashara.com">
+          <span class="flyer-qr-label">Scan → tovuti</span>
+        </div>
+      </div>
+    </div>
+  </article>
+</body>
+</html>

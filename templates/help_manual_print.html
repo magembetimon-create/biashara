@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{% if lang0 %}sw{% else %}en{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · TheBiashara</title>
+  <link rel="stylesheet" href="{% static 'css/help-manual.css' %}?v=hm1">
+  <style>
+    .hm-btn { display:inline-block; border:1px solid #cbd5e1; background:#fff; color:#0f172a; border-radius:8px; padding:0.45rem 0.85rem; text-decoration:none; font-size:0.9rem; cursor:pointer; }
+    .hm-btn-primary { background:#0d6efd; border-color:#0d6efd; color:#fff; }
+  </style>
+</head>
+<body>
+  <div class="help-print-page">
+    <div class="help-print-actions no-print">
+      <button type="button" class="hm-btn hm-btn-primary" onclick="window.print()">
+        {% if lang0 %}Chapisha / Hifadhi PDF{% else %}Print / Save PDF{% endif %}
+      </button>
+      <button type="button" class="hm-btn" onclick="window.close()">
+        {% if lang0 %}Funga{% else %}Close{% endif %}
+      </button>
+      <a class="hm-btn" href="/help">{% if lang0 %}Rudi Msaada{% else %}Back to Help{% endif %}</a>
+    </div>
+    <p class="hm-print-meta">TheBiashara · {% if lang0 %}Mwongozo wa Matumizi{% else %}User Manual{% endif %}</p>
+    <h1>{{ title }}</h1>
+    {% if note %}
+    <p style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:0.75rem 0.9rem;border-radius:10px;">{{ note }}</p>
+    {% endif %}
+    <ol>
+      {% for step in steps %}
+      <li>{{ step|safe }}</li>
+      {% endfor %}
+    </ol>
+    {% if tip %}
+    <p style="margin-top:1.25rem;padding:0.85rem;background:#eff6ff;border-radius:10px;"><strong>{% if lang0 %}Kidokezo{% else %}Tip{% endif %}:</strong> {{ tip }}</p>
+    {% endif %}
+    <p class="hm-print-meta" style="margin-top:2rem;">
+      {% if lang0 %}Iliyotolewa{% else %}Generated{% endif %}
+      <script>document.write(new Date().toLocaleString())</script>
+    </p>
+  </div>
+  <script>
+    if (location.search.indexOf('autoprint=1') !== -1) {
+      setTimeout(function () { window.print(); }, 350);
+    }
+  </script>
+</body>
+</html>

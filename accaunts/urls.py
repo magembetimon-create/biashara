@@ -19,6 +19,10 @@ urlpatterns=[
     path('terms',views.terms, name='terms'),
     path('termprivacypolice',views.termprivacypolice, name='termprivacypolice'),
     path('help',views.help, name='help'),
+    path('help/manual/<slug:slug>', views.help_manual_print, name='help_manual_print'),
+    path('flyers', views.flyers_hub, name='flyers_hub'),
+    path('flyers/maduka', views.flyer_maduka, name='flyer_maduka'),
+    path('flyers/wateja', views.flyer_wateja, name='flyer_wateja'),
 
     path('userdash',views.userdash, name='userdash'),
     path('posts',views.posts, name='posts'),

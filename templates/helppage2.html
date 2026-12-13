@@ -1,101 +1,133 @@
 {% extends 'userdash.html' %}
 {% load static %}
 {% block billcss %}
-<link rel="stylesheet" href="{% static 'css/header.css' %}"> 
+<link rel="stylesheet" href="{% static 'css/header.css' %}">
+<link rel="stylesheet" href="{% static 'css/help-manual.css' %}?v=hm1">
 {% endblock %}
+
+{% block dash-map %}{% if useri.langSet == 0 %}Msaada / Mwongozo{% else %}Help / User Manual{% endif %}{% endblock %}
 
 {% block Dashboard %}
-  <div class="whiteBg"  style="min-height:80vh"  > 
-
-    <hr>
-
-    <div id="Contacts" class="mt-5  mx-3">
-       
-
-        <div class="row latoFont">
-            <div class="col-md-8 pb-3">
-                <div id="ContactUs" class="termPanel mb-3">
-                    <h4 class="mb-2">
-                        {% if useri.langSet == 0 %}Mawasiliano{% else %}Contact us{% endif %}
-                    </h4>
-                
-                    <p>
-                        {% if useri.langSet == 0 %}
-                         Kwa maelezo zaidi wasiliana nasi
-                        {% else %}
-                          For more information feel free to contact us any time. 
-                        {% endif %}
-
-                        <h6 class="weight600">{% if useri.langSet == 0 %}Simu{% else %}Phone{% endif %}: +255 753202965</h6>
-                        <h6 class="weight600">{% if useri.langSet == 0 %}Barua Pepe {% else %}email{% endif %}: service@fanyabiashara.com</h6>
-                        <h6 class="weight600">{% if useri.langSet == 0 %}Anwani{% else %}Address{% endif %}: Buzuruga, Ilemela, Mwanza, Tanzania</h6>
-                     </p>
-                    
-                </div>
-            </div>
-
-            
-
-        </div>
-
-  
-
+<div class="help-manual latoFont">
+  <div class="help-manual-hero">
+    <div class="hm-badge">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      {% if useri.langSet == 0 %}Mwongozo wa matumizi{% else %}User manual{% endif %}
     </div>
+    <h1>{% if useri.langSet == 0 %}Jinsi ya kutumia TheBiashara{% else %}How to use TheBiashara{% endif %}</h1>
+    <p>
+      {% if useri.langSet == 0 %}
+      Chagua kipengele hapa chini. Utapata hatua fupi kwenye modal, na unaweza kuchapisha au kuhifadhi PDF ya maelekezo.
+      {% else %}
+      Pick a topic below. You will get short steps in a modal, and you can print or save the guide as PDF.
+      {% endif %}
+    </p>
   </div>
 
-  <div class="footer mt-0 py-3 bg-dark text-light">
-    <div class="row">
-        <div class="col-md-4">
-            
-        </div>
-
+  <div class="help-manual-note">
+    <div class="hm-warn-box">
+      {% if useri.langSet == 0 %}
+      <strong>Kumbuka:</strong> Sehemu ya malipo ya kuwezesha akaunti ya biashara bado inaendelea kukamilishwa. Usajiri na uendeshaji wa biashara vinapatikana; baadhi ya hatua za malipo zinaweza kubadilika.
+      {% else %}
+      <strong>Note:</strong> Business-account payment/activation checkout is still being completed. You can register and run a business; some payment steps may change.
+      {% endif %}
     </div>
-    <hr>
-    <p class="text-center"  >
-       
-          <span style="font-size: large;" > &copy; </span>              
-      
-          <script>
-            document.write(moment().format('YYYY'))
-          </script>
-           NcobaTech.
-
-        {% if useri.langSet == 0 %}Haki zote zimehifadhiwa{% else %}All Rights reserved{% endif %}
-        <a href="/termprivacypolice?lang={{useri.langSet}}" class="ml-2 pl-1"> {% if useri.langSet == 0 %}Sera ya faragha na usalama{% else %}Privacy & security Policy {% endif %}</a>
-        <a href="/terms?lang={{useri.langSet}}" class="ml-2 pl-1"> {% if useri.langSet == 0 %}Kananuni na taratibu{% else %}Terms & conditions{% endif %}</a>
-      
+    <p class="mt-3 mb-0">
+      <a href="/flyers" class="btn btn-sm btn-outline-primary">
+        {% if useri.langSet == 0 %}Vipeperushi vya kutangaza app{% else %}App marketing flyers{% endif %}
+      </a>
     </p>
-    <p class="text-center socialmedia">
-        <a href="#" class="ml-3">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" stroke="black" fill="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather feather-facebook">
-                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
-             </svg>
+  </div>
+
+  <div class="help-manual-grid">
+    {% for t in help_topics %}
+    <button type="button" class="help-topic-card" data-toggle="modal" data-target="#helpTopicModal-{{ t.slug }}">
+      <span class="hm-icon" aria-hidden="true">
+        {% if t.slug == 'quick-start' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+        {% elif t.slug == 'enable-business' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        {% elif t.slug == 'register-items' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+        {% elif t.slug == 'business-profile' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        {% elif t.slug == 'stock-adjust' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+        {% elif t.slug == 'operations' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        {% else %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        {% endif %}
+      </span>
+      <h3>{{ t.title }}</h3>
+      <p>{{ t.summary }}</p>
+      <span class="hm-open">
+        {% if useri.langSet == 0 %}Soma maelekezo{% else %}Read guide{% endif %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </span>
+    </button>
+    {% endfor %}
+  </div>
+
+  <div class="help-manual-contact">
+    <div class="hm-contact-card">
+      <h4>{% if useri.langSet == 0 %}Mawasiliano{% else %}Contact us{% endif %}</h4>
+      <p class="text-muted mb-2" style="font-size:0.92rem;">
+        {% if useri.langSet == 0 %}
+        Kwa maelezo zaidi wasiliana nasi wakati wowote.
+        {% else %}
+        For more information feel free to contact us any time.
+        {% endif %}
+      </p>
+      <p class="hm-line-item">{% if useri.langSet == 0 %}Simu{% else %}Phone{% endif %}: +255 753202965</p>
+      <p class="hm-line-item">{% if useri.langSet == 0 %}Barua pepe{% else %}Email{% endif %}: service@fanyabiashara.com</p>
+      <p class="hm-line-item">{% if useri.langSet == 0 %}Anwani{% else %}Address{% endif %}: Buzuruga, Ilemela, Mwanza, Tanzania</p>
+    </div>
+  </div>
+</div>
+
+{% for t in help_topics %}
+<div class="modal fade help-topic-modal" id="helpTopicModal-{{ t.slug }}" tabindex="-1" role="dialog" aria-labelledby="helpTopicTitle-{{ t.slug }}" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="helpTopicTitle-{{ t.slug }}">{{ t.title }}</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      </div>
+      <div class="modal-body">
+        {% if t.note %}
+        <div class="hm-warn-box mb-3" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:0.7rem 0.85rem;font-size:0.88rem;">{{ t.note }}</div>
+        {% endif %}
+        <ol class="hm-steps">
+          {% for step in t.steps %}
+          <li>{{ step|safe }}</li>
+          {% endfor %}
+        </ol>
+        {% if t.tip %}
+        <div class="hm-tip"><strong>{% if useri.langSet == 0 %}Kidokezo{% else %}Tip{% endif %}:</strong> {{ t.tip }}</div>
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light border" data-dismiss="modal">{% if useri.langSet == 0 %}Funga{% else %}Close{% endif %}</button>
+        <a class="btn btn-primary" target="_blank" rel="noopener" href="/help/manual/{{ t.slug }}?autoprint=1">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1" style="vertical-align:-2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          {% if useri.langSet == 0 %}PDF / Chapisha{% else %}PDF / Print{% endif %}
         </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
 
-
-        <a href="#" class="ml-3">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" stroke="black" fill="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather feather-youtube">
-                <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
-                <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
-            </svg>
-        </a>
-
-
-
-
-        <a href="#" class="ml-3">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" stroke="black" fill="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="feather feather-instagram">
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-            </svg>
-        </a>
-        <a href="#" class="ml-3">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" stroke="black" fill="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather feather-twitter">
-                <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path>
-              </svg>
-        </a>
-    </p>
-</div> 
+<div class="footer mt-0 py-3 bg-dark text-light">
+  <hr>
+  <p class="text-center">
+    <span style="font-size: large;">&copy;</span>
+    <script>document.write(moment().format('YYYY'))</script>
+    NcobaTech.
+    {% if useri.langSet == 0 %}Haki zote zimehifadhiwa{% else %}All Rights reserved{% endif %}
+    <a href="/termprivacypolice?lang={{useri.langSet}}" class="ml-2 pl-1">{% if useri.langSet == 0 %}Sera ya faragha na usalama{% else %}Privacy & security Policy{% endif %}</a>
+    <a href="/terms?lang={{useri.langSet}}" class="ml-2 pl-1">{% if useri.langSet == 0 %}Kanuni na taratibu{% else %}Terms & conditions{% endif %}</a>
+  </p>
+</div>
 {% endblock %}
-

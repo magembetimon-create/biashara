@@ -76,7 +76,8 @@ from urllib.parse import urlparse, unquote
 from stoku.variant_utils import variant_is_color_mode
 import socket
 import json
-from django.db.models import Sum,Avg
+from django.db.models import Sum, Avg
+from collections import defaultdict
 import random 
 import xml.etree.ElementTree as ET
 import xmltodict
@@ -407,15 +408,55 @@ def help(request):
    lang = int(request.GET.get('lang',1))
    todo = todoFunct(request)
    useri = todo['useri']
-   lang = {
-      'lang':lang
-   }
+   from accaunts.help_manual import list_topics
 
-   if useri is  None:
-     
-      return render(request,'helppage1.html',lang)
+   if useri is None:
+      lang0 = int(lang) == 0
+      return render(request, 'helppage1.html', {
+         'lang': lang,
+         'lang0': lang0,
+         'help_topics': list_topics(lang0),
+      })
+
+   lang0 = int(getattr(useri, 'langSet', 1) or 0) == 0
+   todo.update({
+      'lang0': lang0,
+      'help_topics': list_topics(lang0),
+   })
+   return render(request, 'helppage2.html', todo)
+
+
+def flyers_hub(request):
+   return render(request, 'flyers/flyers_hub.html')
+
+
+def flyer_maduka(request):
+   return render(request, 'flyers/flyer_business.html')
+
+
+def flyer_wateja(request):
+   return render(request, 'flyers/flyer_customer.html')
+
+
+def help_manual_print(request, slug):
+   todo = todoFunct(request)
+   useri = todo.get('useri')
+   if useri is not None:
+      lang0 = int(getattr(useri, 'langSet', 1) or 0) == 0
    else:
-      return render(request,'helppage2.html',todo)
+      lang0 = int(request.GET.get('lang', 0) or 0) == 0
+   from accaunts.help_manual import get_topic
+   topic = get_topic(slug, lang0)
+   if not topic:
+      return render(request, 'pagenotFound.html', todo)
+   return render(request, 'help_manual_print.html', {
+      'lang0': lang0,
+      'title': topic['title'],
+      'steps': topic.get('steps') or [],
+      'tip': topic.get('tip') or '',
+      'note': topic.get('note') or '',
+      'slug': slug,
+   })
 
    
    
@@ -3255,6 +3296,63 @@ def searchFromIntp(request):
 
 
 
+class _AgizwaBag:
+  """List-like wrapper so templates can keep using `.last` like a QuerySet."""
+  __slots__ = ('_items',)
+
+  def __init__(self, items=None):
+    self._items = list(items or [])
+
+  def last(self):
+    return self._items[-1] if self._items else None
+
+  def __bool__(self):
+    return bool(self._items)
+
+
+def _latest_picha_map(bidhaa_ids):
+  """One query: bidhaa_id -> latest image field (same as picha_bidhaa....last().picha.picha)."""
+  out = {}
+  if not bidhaa_ids:
+    return out
+  rows = (
+    picha_bidhaa.objects
+    .filter(bidhaa_id__in=bidhaa_ids)
+    .select_related('picha')
+    .order_by('-pk')
+  )
+  for row in rows:
+    if row.bidhaa_id not in out and row.picha_id:
+      out[row.bidhaa_id] = row.picha.picha
+  return out
+
+
+def _pending_orders_by_produ(produ_ids, duka_id):
+  """One query for cart/order badges on related cards."""
+  by_produ = defaultdict(list)
+  if not produ_ids or not duka_id:
+    return by_produ
+  rows = (
+    mauzoList.objects
+    .filter(
+      produ_id__in=produ_ids,
+      mauzo__order=True,
+      mauzo__receved=False,
+      mauzo__user_customer__enteprise=duka_id,
+    )
+    .select_related(
+      'mauzo',
+      'mauzo__user_customer',
+      'mauzo__user_customer__by',
+      'mauzo__user_customer__by__user',
+    )
+    .order_by('pk')
+  )
+  for row in rows:
+    by_produ[row.produ_id].append(row)
+  return by_produ
+
+
 #Display the selected item................................................//
 # @login_required(login_url='login')
 def displaySelItem(request):
@@ -3263,9 +3361,6 @@ def displaySelItem(request):
     value = request.GET.get('value',0)
     it = request.GET.get('i',0)
     edit = request.GET.get('e',0)
-  
-
-    dk = Interprise.objects.filter(pk=value)
 
     userLoged = todo['duka'] is not None
     dukaId = 0
@@ -3273,201 +3368,283 @@ def displaySelItem(request):
     userId = 0
     html_page = 'viewItemNonLogin.html'
 
-    # print(userLoged)
-
     if userLoged:
        dukaId = todo['duka'].id
        pentId = todo['pent'].id
        userId = todo['useri'].id
        html_page = 'viewItem.html'
-    if dk.exists():
-        duka=dk.last()
 
-    else:
-        duka = todo['duka']  
+    duka = Interprise.objects.filter(pk=value).first()
+    if duka is None:
+        duka = todo['duka']
+    if duka is None:
+        return render(request,'pagenotFound.html',todo)
 
-    prodi = bidhaa_stoku.objects.filter(pk=it,Interprise=duka.id)
-    prodi = prodi.filter(Q(Interprise=dukaId)|Q(showToVistors=True))
-    
-    if prodi.exists():
-        prod= prodi.last()
-        agizwa = mauzoList.objects.filter(produ=prod.id,mauzo__order=True,mauzo__receved=False,mauzo__user_customer__enteprise=dukaId)
-        color = produ_colored.objects.filter(bidhaa=prod.id)
-        size = produ_size.objects.filter(bidhaa=prod.id)
-        picha = picha_bidhaa.objects.filter(bidhaa=prod.bidhaa.id)
-        keysifa = key_sifa.objects.filter(bidhaa=prod.bidhaa.id)
-        bidhaaSifa = bidhaa_sifa.objects.filter(bidhaa=prod.bidhaa.id)
-        bei = bei_za_bidhaa.objects.filter(item=prod.bidhaa.id).order_by('idadi')
+    prod = (
+      bidhaa_stoku.objects
+      .select_related(
+        'bidhaa',
+        'bidhaa__bidhaa_aina',
+        'bidhaa__bidhaa_aina__mahi',
+        'bidhaa__Mahi',
+        'bidhaa__kampuni',
+        'Interprise',
+      )
+      .filter(pk=it, Interprise_id=duka.id)
+      .filter(Q(Interprise_id=dukaId) | Q(showToVistors=True))
+      .first()
+    )
 
-        match = None
-        if userLoged:
-           match=order_from.objects.filter(bidhaa__owner=todo['duka'].owner.user.id,orderto__bidhaa=prod.bidhaa.id)
-        
-        related_base = bidhaa_stoku.objects.filter(
-          Q(inapacha=False)|Q(idadi__gt=0),
-          Bei_kuuza__gt=0,
-          Interprise=duka.id,
-        ).exclude(pk=prod.id)
-        related_base = related_base.filter(Q(Interprise=dukaId)|Q(showToVistors=True))
-
-        item_aina = prod.bidhaa.bidhaa_aina
-        by_a = True
-        if item_aina:
-          produ = related_base.filter(bidhaa__bidhaa_aina=item_aina.id)
-          if produ.count() == 0 and item_aina.mahi_id:
-            produ = related_base.filter(bidhaa__bidhaa_aina__mahi=item_aina.mahi_id)
-            by_a = False
-        elif prod.bidhaa.Mahi_id:
-          produ = related_base.filter(bidhaa__bidhaa_aina__mahi=prod.bidhaa.Mahi_id)
-          by_a = False
-        elif prod.bidhaa.kampuni_id:
-          produ = related_base.filter(bidhaa__kampuni=prod.bidhaa.kampuni_id)
-          by_a = False
-        else:
-          produ = related_base.filter(bidhaa__bidhaa_aina__isnull=True)
-          by_a = True
-
-        qz = []
-        maswari = chats.objects.filter(qzTo__qzto=prod.bidhaa.id)
-        if maswari.exists():
-          for q in maswari:
-            qz.append({
-              'swari':q,
-              'majibu':chats.objects.filter(ansTo__aswTo=q.qzTo.id)
-            })
-        qzLen = len(qz)
-
-        itms=[]
-        itms_with=[]
-        with_= mauzoList.objects.filter(produ__bidhaa=prod.bidhaa.id,mauzo__Interprise=duka.id)
-        with_ = with_.filter(Q(produ__Interprise=dukaId)|Q(produ__showToVistors=True))
-
-        produ = produ.order_by('-pk')
-        count_a = produ.count()
-        
-        if count_a >  16:
-          produ = produ[:16]
-
-        for w in with_:
-          itm = mauzoList.objects.filter(Q(produ__inapacha=False)|Q(produ__idadi__gt=0),mauzo=w.mauzo.id,produ__Bei_kuuza__gt=0).exclude(produ__bidhaa=prod.bidhaa.id)
-
-          for p in itm:
-                    img_url_ = None
-                    img = picha_bidhaa.objects.filter(bidhaa=p.produ.bidhaa)
-                    if img.exists():
-                      img_url_ = img.last().picha.picha
-                    dt={
-                      'id':p.produ.id,
-                      'name':p.produ.bidhaa.bidhaa_jina,
-                      'img':img_url_,
-                      'bei':p.produ.Bei_kuuza,
-                      'agizwa':mauzoList.objects.filter(produ=p.produ.id,mauzo__order=True,mauzo__receved=False,mauzo__user_customer__enteprise=dukaId)
-                    }
-
-                    ipo = False
-
-                    for l in itms_with:
-
-                      if l['id'] == dt['id']:
-                         ipo = True
-
-                    if not ipo:
-                      itms_with.append(dt)
-
-        aina = bidhaa_stoku.objects.filter(Interprise=dukaId).distinct('bidhaa__bidhaa_aina')
-
-        for p in produ:
-          img_url = None
-          img = picha_bidhaa.objects.filter(bidhaa=p.bidhaa)
-          if img.exists():
-            img_url = img.last().picha.picha
-          dt={
-            'id':p.id,
-            'name':p.bidhaa.bidhaa_jina,
-            'img':img_url,
-            'bei':p.Bei_kuuza,
-            'agizwa':mauzoList.objects.filter(produ=p.id,mauzo__order=True,mauzo__receved=False,mauzo__user_customer__enteprise=dukaId)
-          }
-
-          itms.append(dt)
-
-        col= 3
-        if  len(size) > 0:
-          col = 2 
-
-        orderedList = mauzoList.objects.filter(mauzo__user_customer__enteprise__in=[dukaId,pentId],mauzo__order=True,mauzo__Interprise=duka.id,mauzo__cart=True,mauzo__user_customer__by=userId)  
-        if duka.Interprise:
-          orderedList = orderedList.filter()
-
-        # PREVIEW IMG
-        img_url = None
-        img = picha_bidhaa.objects.filter(bidhaa=prod.bidhaa)
-        if img.exists():
-          img_url = img.last().picha.picha
-
-        todo.update({
-          'qz':qz,
-          'qzlen':qzLen,
-          'img':img_url,
-          'aina':aina,
-          'shop':duka,
-          'bidhaa':prod,
-          'agizwa':agizwa,
-          'match':match,
-          'by_a':by_a,
-          'picha':picha,
-          'rangi':color,
-          'size':size,
-          'variant_is_color_mode': variant_is_color_mode(prod.bidhaa.colorAttr),
-          'keySifa':keysifa,
-          'bidhaaSifa':bidhaaSifa,
-          'bei':bei,
-          'col':col,
-          'other_b':itms,
-          'other_b_c':count_a,
-          'with':itms_with,
-          'with_c':len(itms_with),
-          'kapu':orderedList,
-          'services':orderedList.filter(mauzo__service=True),
-          'edit':int(edit)
-        })
-
-        if todo['useri'] is not None:
-          todo.update({
-            'saved':int(VistorsSavedItems.objects.filter(bidhaa__bidhaa=prod.bidhaa.id,user=userId).exists())
-
-          })
-
-     # when is service and is paid timely
-        if prod.timely: 
-          muda = datetime.datetime.now(tz=timezone.utc) 
-          servs = mauzoList.objects.filter(produ=prod.id,mauzo__servTo__gte=muda,mauzo__receved=False).exclude(mauzo__online=True,packed=False)
-          servsColor = sales_color.objects.filter(mauzo__produ=prod.id,mauzo__mauzo__servTo__gte=muda,mauzo__mauzo__receved=False).exclude(mauzo__mauzo__online=True,packed=False)
-          servsSize = sales_size.objects.filter(mauzo__produ=prod.id,mauzo__mauzo__servTo__gte=muda,mauzo__mauzo__receved=False).exclude(mauzo__mauzo__online=True,packed=False)
-          
-          todo.update({    
-          'servs':servs,
-          'servsColor':servsColor,
-          'servsSize':servsSize,
-          })
-
-
-        if duka == todo['duka']:
-        
-          todo.update({
-            'AudioUpload':AUDISIZE(request)
-          })
-
-        if not userLoged and shop_has_compound_positions(duka):
-          todo.update({
-            'compound_order_enabled': True,
-            'guest_cell': get_guest_cell(request, duka.id),
-            'guest_cell_info': guest_cell_payload(get_guest_cell(request, duka.id)),
-          })
-
-        return render(request,html_page,todo)
-    else:
+    if prod is None:
        return render(request,'pagenotFound.html',todo)
+
+    bidhaa_id = prod.bidhaa_id
+    viewing_own_shop = userLoged and todo['duka'] is not None and duka.id == todo['duka'].id
+
+    agizwa = (
+      mauzoList.objects
+      .filter(
+        produ_id=prod.id,
+        mauzo__order=True,
+        mauzo__receved=False,
+        mauzo__user_customer__enteprise=dukaId,
+      )
+      .select_related(
+        'mauzo',
+        'mauzo__user_customer',
+        'mauzo__user_customer__by',
+        'mauzo__user_customer__by__user',
+      )
+    )
+    color = list(produ_colored.objects.filter(bidhaa_id=prod.id))
+    size = list(produ_size.objects.filter(bidhaa_id=prod.id))
+    picha = list(
+      picha_bidhaa.objects.filter(bidhaa_id=bidhaa_id).select_related('picha')
+    )
+    keysifa = key_sifa.objects.filter(bidhaa_id=bidhaa_id)
+    bidhaaSifa = bidhaa_sifa.objects.filter(bidhaa_id=bidhaa_id)
+    bei = bei_za_bidhaa.objects.filter(item_id=bidhaa_id).order_by('idadi')
+
+    match = None
+    if userLoged:
+       match = order_from.objects.filter(
+         bidhaa__owner=todo['duka'].owner.user.id,
+         orderto__bidhaa_id=bidhaa_id,
+       )
+
+    related_base = (
+      bidhaa_stoku.objects
+      .filter(
+        Q(inapacha=False) | Q(idadi__gt=0),
+        Bei_kuuza__gt=0,
+        Interprise_id=duka.id,
+      )
+      .exclude(pk=prod.id)
+      .filter(Q(Interprise_id=dukaId) | Q(showToVistors=True))
+      .select_related('bidhaa')
+    )
+
+    item_aina = prod.bidhaa.bidhaa_aina
+    by_a = True
+    if item_aina:
+      produ = related_base.filter(bidhaa__bidhaa_aina_id=item_aina.id)
+      if not produ.exists() and item_aina.mahi_id:
+        produ = related_base.filter(bidhaa__bidhaa_aina__mahi_id=item_aina.mahi_id)
+        by_a = False
+    elif prod.bidhaa.Mahi_id:
+      produ = related_base.filter(bidhaa__bidhaa_aina__mahi_id=prod.bidhaa.Mahi_id)
+      by_a = False
+    elif prod.bidhaa.kampuni_id:
+      produ = related_base.filter(bidhaa__kampuni_id=prod.bidhaa.kampuni_id)
+      by_a = False
+    else:
+      produ = related_base.filter(bidhaa__bidhaa_aina__isnull=True)
+      by_a = True
+
+    # Q&A: 2 queries instead of 1 + N
+    qz = []
+    maswari = list(
+      chats.objects
+      .filter(qzTo__qzto_id=bidhaa_id)
+      .select_related('qzTo', 'By', 'By__user', 'From')
+    )
+    if maswari:
+      qz_ids = [q.qzTo_id for q in maswari if q.qzTo_id]
+      answers_by_q = defaultdict(list)
+      if qz_ids:
+        for ans in chats.objects.filter(ansTo__aswTo_id__in=qz_ids).select_related('ansTo', 'By', 'By__user', 'From'):
+          if ans.ansTo_id:
+            answers_by_q[ans.ansTo.aswTo_id].append(ans)
+      for q in maswari:
+        qz.append({
+          'swari': q,
+          'majibu': answers_by_q.get(q.qzTo_id, []),
+        })
+    qzLen = len(qz)
+
+    # Related category items (max 16) — no per-row image/order queries
+    produ_list = list(produ.order_by('-pk')[:16])
+    count_a = len(produ_list)
+
+    # "Bought together" only when template shows it (other shop / guest)
+    itms_with = []
+    if not viewing_own_shop:
+      seed_sale_ids = list(
+        mauzoList.objects
+        .filter(produ__bidhaa_id=bidhaa_id, mauzo__Interprise_id=duka.id)
+        .filter(Q(produ__Interprise_id=dukaId) | Q(produ__showToVistors=True))
+        .order_by('-pk')
+        .values_list('mauzo_id', flat=True)[:80]
+      )
+      if seed_sale_ids:
+        companions = (
+          mauzoList.objects
+          .filter(
+            mauzo_id__in=seed_sale_ids,
+            produ__Bei_kuuza__gt=0,
+          )
+          .filter(Q(produ__inapacha=False) | Q(produ__idadi__gt=0))
+          .filter(Q(produ__Interprise_id=dukaId) | Q(produ__showToVistors=True))
+          .exclude(produ__bidhaa_id=bidhaa_id)
+          .select_related('produ', 'produ__bidhaa')
+          .order_by('-pk')
+        )
+        seen = set()
+        for line in companions:
+          pid = line.produ_id
+          if pid in seen:
+            continue
+          seen.add(pid)
+          itms_with.append(line.produ)
+          if len(itms_with) >= 12:
+            break
+
+    card_stocks = produ_list + itms_with
+    card_bidhaa_ids = {s.bidhaa_id for s in card_stocks}
+    card_produ_ids = {s.id for s in card_stocks}
+    img_map = _latest_picha_map(card_bidhaa_ids)
+    # Preview image for main item (reuse map query + main bidhaa)
+    img_url = img_map.get(bidhaa_id)
+    if img_url is None:
+      main_imgs = _latest_picha_map([bidhaa_id])
+      img_url = main_imgs.get(bidhaa_id)
+      img_map.update(main_imgs)
+
+    orders_by_produ = _pending_orders_by_produ(card_produ_ids, dukaId)
+
+    itms = [{
+      'id': p.id,
+      'name': p.bidhaa.bidhaa_jina,
+      'img': img_map.get(p.bidhaa_id),
+      'bei': p.Bei_kuuza,
+      'agizwa': _AgizwaBag(orders_by_produ.get(p.id)),
+      'kapu': _AgizwaBag(orders_by_produ.get(p.id)).last(),
+    } for p in produ_list]
+
+    itms_with_cards = [{
+      'id': p.id,
+      'name': p.bidhaa.bidhaa_jina,
+      'img': img_map.get(p.bidhaa_id),
+      'bei': p.Bei_kuuza,
+      'agizwa': _AgizwaBag(orders_by_produ.get(p.id)),
+    } for p in itms_with]
+
+    if dukaId:
+      aina = (
+        bidhaa_stoku.objects
+        .filter(Interprise_id=dukaId, bidhaa__bidhaa_aina__isnull=False)
+        .select_related('bidhaa__bidhaa_aina')
+        .distinct('bidhaa__bidhaa_aina')
+      )
+    else:
+      aina = bidhaa_stoku.objects.none()
+
+    col = 2 if size else 3
+
+    orderedList = mauzoList.objects.filter(
+      mauzo__user_customer__enteprise__in=[dukaId, pentId],
+      mauzo__order=True,
+      mauzo__Interprise_id=duka.id,
+      mauzo__cart=True,
+      mauzo__user_customer__by=userId,
+    )
+
+    todo.update({
+      'qz': qz,
+      'qzlen': qzLen,
+      'img': img_url,
+      'aina': aina,
+      'shop': duka,
+      'bidhaa': prod,
+      'agizwa': agizwa,
+      'match': match,
+      'by_a': by_a,
+      'picha': picha,
+      'rangi': color,
+      'size': size,
+      'variant_is_color_mode': variant_is_color_mode(prod.bidhaa.colorAttr),
+      'keySifa': keysifa,
+      'bidhaaSifa': bidhaaSifa,
+      'bei': bei,
+      'col': col,
+      'other_b': itms,
+      'other_b_c': count_a,
+      'with': itms_with_cards,
+      'with_c': len(itms_with_cards),
+      'kapu': orderedList,
+      'services': orderedList.filter(mauzo__service=True),
+      'edit': int(edit) if edit else 0,
+    })
+
+    if todo['useri'] is not None:
+      todo.update({
+        'saved': int(
+          VistorsSavedItems.objects.filter(
+            bidhaa__bidhaa_id=bidhaa_id,
+            user_id=userId,
+          ).exists()
+        )
+      })
+
+    # when is service and is paid timely
+    if prod.timely:
+      muda = datetime.datetime.now(tz=timezone.utc)
+      servs = mauzoList.objects.filter(
+        produ_id=prod.id,
+        mauzo__servTo__gte=muda,
+        mauzo__receved=False,
+      ).exclude(mauzo__online=True, packed=False)
+      servsColor = sales_color.objects.filter(
+        mauzo__produ_id=prod.id,
+        mauzo__mauzo__servTo__gte=muda,
+        mauzo__mauzo__receved=False,
+      ).exclude(mauzo__mauzo__online=True, packed=False)
+      servsSize = sales_size.objects.filter(
+        mauzo__produ_id=prod.id,
+        mauzo__mauzo__servTo__gte=muda,
+        mauzo__mauzo__receved=False,
+      ).exclude(mauzo__mauzo__online=True, packed=False)
+
+      todo.update({
+        'servs': servs,
+        'servsColor': servsColor,
+        'servsSize': servsSize,
+      })
+
+    if viewing_own_shop:
+      todo.update({
+        'AudioUpload': AUDISIZE(request)
+      })
+
+    if not userLoged and shop_has_compound_positions(duka):
+      guest_cell = get_guest_cell(request, duka.id)
+      todo.update({
+        'compound_order_enabled': True,
+        'guest_cell': guest_cell,
+        'guest_cell_info': guest_cell_payload(guest_cell),
+      })
+
+    return render(request, html_page, todo)
 
   except Exception as err:
      print(err)

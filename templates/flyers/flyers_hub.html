@@ -1,0 +1,47 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vipeperushi | FanyaBiashara</title>
+  <link rel="stylesheet" href="{% static 'css/flyers.css' %}?v=fb3">
+</head>
+<body class="flyer-hub">
+  <div class="flyer-hub-wrap">
+    <img src="{% static 'pics/logowithtext.svg' %}" alt="FanyaBiashara" style="width:220px;margin-bottom:0.75rem;">
+    <h1>Vipeperushi vya kutangaza</h1>
+    <p class="lead">Chagua kipeperushi, chapisha/hifadhi PDF, au pakua picha kwa WhatsApp na mitandao.</p>
+
+    <div class="flyer-hub-grid">
+      <div class="flyer-hub-card">
+        <img src="{% static 'pics/flyers/flyer-maduka.jpg' %}" alt="Kipeperushi kwa maduka">
+        <div class="body">
+          <h2>Kwa wamiliki wa maduka</h2>
+          <p>Stock, matawi, wafanyakazi, mapato/matumizi, e-commerce na location.</p>
+          <div class="flyer-actions">
+            <a class="fb-btn fb-btn-primary" href="/flyers/maduka">Chapisha / PDF</a>
+            <a class="fb-btn fb-btn-accent" href="{% static 'pics/flyers/flyer-maduka.jpg' %}" download>Pakua picha</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="flyer-hub-card">
+        <img src="{% static 'pics/flyers/flyer-wateja.jpg' %}" alt="Kipeperushi kwa wateja">
+        <div class="body">
+          <h2>Kwa wateja (bila duka)</h2>
+          <p>Kutafuta bidhaa, kuagiza, mawasiliano, ramani, na ofa za maduka.</p>
+          <div class="flyer-actions">
+            <a class="fb-btn fb-btn-primary" href="/flyers/wateja">Chapisha / PDF</a>
+            <a class="fb-btn fb-btn-accent" href="{% static 'pics/flyers/flyer-wateja.jpg' %}" download>Pakua picha</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p style="margin-top:1.25rem;">
+      <a class="fb-btn" href="/help">← Rudi Msaada</a>
+    </p>
+  </div>
+</body>
+</html>
