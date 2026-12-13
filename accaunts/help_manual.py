@@ -93,6 +93,49 @@ def _topics(lang0):
                     'Rekodi manunuzi ya kwanza → fanya mauzo → angalia ripoti.',
                 ],
             },
+            'cost-overview': {
+                'title': 'Mchanganuo wa gharama (maduka)',
+                'summary': 'Bei ya usajili, usakinishaji/mafunzo, na vifaa vinavyoweza kuhitajika.',
+                'tip': 'Usajili wa mwaka (Tsh 150,000) huokoa kuliko kulipa kila mwezi. Usakinishaji na mafunzo ni hiari — yanahitajika ikiwa unataka msaada wa kuingiza bidhaa na kuweka utaratibu wa kurekodi data.',
+                'steps': [
+                    'Soma jedwali la gharama hapa chini ili kupanga bajeti ya kuanza.',
+                    'Chagua kifaa cha kufanyia kazi (laptop / POS / tablet) na printer inayokufaa.',
+                    'Wasiliana nasi kwa usakinishaji, mafunzo, au oda ya vifaa: <strong>+255 753 202 965</strong> · service@fanyabiashara.com',
+                ],
+                'costs': [
+                    {
+                        'heading': 'Usajili (Subscription)',
+                        'items': [
+                            {'label': 'Mwaka 1', 'price': 'Tsh 150,000'},
+                            {'label': 'Kwa mwezi', 'price': 'Tsh 15,000'},
+                        ],
+                    },
+                    {
+                        'heading': 'Usakinishaji, mafunzo na huduma',
+                        'note': 'Hiari — ikiwa mwenye duka atahitaji usaidizi wa kuingiza bidhaa na kuweka utaratibu mzuri wa kutumia na kurekodi data. Bei inategemea ukubwa wa kazi.',
+                        'items': [
+                            {'label': 'Installation, training & servicing', 'price': 'Tsh 100,000 – 200,000'},
+                        ],
+                    },
+                    {
+                        'heading': 'Vifaa vya kufanyia kazi (chagua unavyohitaji)',
+                        'note': 'Unaweza kuchagua kimoja au vyovyote vinavyofaa.',
+                        'items': [
+                            {'label': 'Laptop (touch screen)', 'price': 'Tsh 380,000'},
+                            {'label': 'POS machine (touch screen desktop)', 'price': 'Tsh 1,200,000'},
+                            {'label': 'Tablet', 'price': 'Kuanzia Tsh 100,000'},
+                        ],
+                    },
+                    {
+                        'heading': 'Printer (chagua moja au unavyohitaji)',
+                        'items': [
+                            {'label': 'Thermal printer 58mm', 'price': 'Tsh 150,000'},
+                            {'label': 'Thermal printer 80mm', 'price': 'Tsh 300,000'},
+                            {'label': 'Printer kubwa ya kawaida', 'price': 'Tsh 350,000'},
+                        ],
+                    },
+                ],
+            },
         }
 
     return {
@@ -185,6 +228,49 @@ def _topics(lang0):
                 'Record first purchase → make a sale → open reports.',
             ],
         },
+        'cost-overview': {
+            'title': 'Cost overview (shops)',
+            'summary': 'Subscription, setup/training, and optional hardware pricing.',
+            'tip': 'A yearly subscription (Tsh 150,000) costs less than paying monthly. Installation & training are optional — useful if you need help loading products and setting up data-recording routines.',
+            'steps': [
+                'Review the cost table below to plan your startup budget.',
+                'Pick a work device (laptop / POS / tablet) and a printer that fits your needs.',
+                'Contact us for setup, training, or hardware orders: <strong>+255 753 202 965</strong> · service@fanyabiashara.com',
+            ],
+            'costs': [
+                {
+                    'heading': 'Subscription',
+                    'items': [
+                        {'label': '1 year', 'price': 'Tsh 150,000'},
+                        {'label': 'Per month', 'price': 'Tsh 15,000'},
+                    ],
+                },
+                {
+                    'heading': 'Installation, training & servicing',
+                    'note': 'Optional — if the shop owner needs help entering products and setting up a clear routine for using and recording data. Price depends on job size.',
+                    'items': [
+                        {'label': 'Installation, training & servicing', 'price': 'Tsh 100,000 – 200,000'},
+                    ],
+                },
+                {
+                    'heading': 'Work devices (choose what you need)',
+                    'note': 'You can pick one or any combination that fits.',
+                    'items': [
+                        {'label': 'Laptop (touch screen)', 'price': 'Tsh 380,000'},
+                        {'label': 'POS machine (touch screen desktop)', 'price': 'Tsh 1,200,000'},
+                        {'label': 'Tablet', 'price': 'From Tsh 100,000'},
+                    ],
+                },
+                {
+                    'heading': 'Printer (choose one or as needed)',
+                    'items': [
+                        {'label': 'Thermal printer 58mm', 'price': 'Tsh 150,000'},
+                        {'label': 'Thermal printer 80mm', 'price': 'Tsh 300,000'},
+                        {'label': 'Standard large printer', 'price': 'Tsh 350,000'},
+                    ],
+                },
+            ],
+        },
     }
 
 
@@ -196,6 +282,7 @@ def get_topic(slug, lang0=True):
 def list_topics(lang0=True):
     order = [
         'quick-start',
+        'cost-overview',
         'enable-business',
         'register-items',
         'business-profile',
@@ -216,5 +303,6 @@ def list_topics(lang0=True):
             'note': t.get('note', ''),
             'tip': t.get('tip', ''),
             'steps': t.get('steps', []),
+            'costs': t.get('costs') or [],
         })
     return out

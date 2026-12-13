@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block content %}
-<link rel="stylesheet" href="{% static 'css/help-manual.css' %}?v=hm1">
+<link rel="stylesheet" href="{% static 'css/help-manual.css' %}?v=hm4">
 <div class="help-manual content-panel py-3" id="Welcome" style="margin-top:90px;min-height:70vh">
   <div class="help-manual-hero">
     <div class="hm-badge">{% if lang0 %}Mwongozo wa matumizi{% else %}User manual{% endif %}</div>
@@ -28,13 +28,17 @@
 
   <div class="help-manual-grid">
     {% for t in help_topics %}
-    <button type="button" class="help-topic-card" data-toggle="modal" data-target="#helpTopicModal-{{ t.slug }}">
+    <button type="button" class="help-topic-card{% if t.slug == 'cost-overview' %} help-topic-card--cost{% endif %}" data-toggle="modal" data-target="#helpTopicModal-{{ t.slug }}">
       <span class="hm-icon" aria-hidden="true">
+        {% if t.slug == 'cost-overview' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+        {% else %}
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        {% endif %}
       </span>
       <h3>{{ t.title }}</h3>
       <p>{{ t.summary }}</p>
-      <span class="hm-open">{% if lang0 %}Soma maelekezo{% else %}Read guide{% endif %}</span>
+      <span class="hm-open">{% if t.slug == 'cost-overview' %}{% if lang0 %}Angalia bei{% else %}View pricing{% endif %}{% else %}{% if lang0 %}Soma maelekezo{% else %}Read guide{% endif %}{% endif %}</span>
     </button>
     {% endfor %}
   </div>
@@ -59,9 +63,29 @@
       </div>
       <div class="modal-body">
         {% if t.note %}<div class="mb-3" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:0.7rem 0.85rem;font-size:0.88rem;">{{ t.note }}</div>{% endif %}
+        {% if t.costs %}
+        <div class="hm-cost-wrap">
+          {% for section in t.costs %}
+          <div class="hm-cost-section">
+            <h6>{{ section.heading }}</h6>
+            {% if section.note %}<p class="hm-cost-note">{{ section.note }}</p>{% endif %}
+            <ul class="hm-cost-list">
+              {% for row in section.items %}
+              <li>
+                <span class="hm-cost-label">{{ row.label }}</span>
+                <span class="hm-cost-price">{{ row.price }}</span>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if t.steps %}
         <ol class="hm-steps">
           {% for step in t.steps %}<li>{{ step|safe }}</li>{% endfor %}
         </ol>
+        {% endif %}
         {% if t.tip %}<div class="hm-tip"><strong>{% if lang0 %}Kidokezo{% else %}Tip{% endif %}:</strong> {{ t.tip }}</div>{% endif %}
       </div>
       <div class="modal-footer">

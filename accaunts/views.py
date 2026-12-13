@@ -455,6 +455,7 @@ def help_manual_print(request, slug):
       'steps': topic.get('steps') or [],
       'tip': topic.get('tip') or '',
       'note': topic.get('note') or '',
+      'costs': topic.get('costs') or [],
       'slug': slug,
    })
 
