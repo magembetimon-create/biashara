@@ -427,7 +427,8 @@ $('body').on('click','.viewqr_code',function(){
     $('#download_qr_btn').prop('disabled',true)
     const  cell = $(this).data('value'),
            name = SHOPCELLS.find(c=>c.id===cell).name,
-           url = window.location.host,
+           // Full absolute URL so scanners/PWA open correctly (not host-only stripped paths)
+           url = window.location.origin,
            imgBox= document.getElementById("imgBox")
            imgBox.innerHTML=''
            $('#cell_name_heading').text(name)

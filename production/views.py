@@ -9,6 +9,7 @@ import json
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.contrib.auth.models import User, auth
+from management.payment_account_utils import can_cover, apply_debit, ledger_payload, is_untraced
 from management.models import HudumaNyingine, Notifications,productionConfirm,Anatumia,matumiziTarehe,productionList,production_color,production_size,productionListDate,productionWorkers,productionWorkersDate,stockAdjst_confirm,stokAdjustment,production,Workers,UserExtend,Kanda,bei_za_bidhaa,user_Interprise,ColorChange,SizeChange,staff_akaunt_permissions,wateja,receive,receiveList,transferList,received_confirm,transfered_size,received_size,transfered_color,received_color,transfer,sizes,mauzoList,Interprise,bidhaa_sifa,key_sifa,picha_yenyewe,productChangeRecord,InterprisePermissions,PaymentAkaunts,toaCash,wekaCash,mahitaji,bidhaa_aina,makampuni,bidhaa,wasambazaji,manunuzi,manunuziList,matumizi,rekodiMatumizi,bidhaa_stoku,color_produ,produ_colored,picha_bidhaa,produ_size
 
 from django.contrib.auth.decorators import login_required
@@ -1213,7 +1214,7 @@ def addExpenses(request):
                     acc = PaymentAkaunts.objects.get(pk=ac,Interprise__owner=duka.owner.id)  
                     prodxn = production.objects.get(pk=pr,Interprise=duka.id)  
 
-                    if acc.Amount >= expAmo and amoRem + expAmo  <= acc.Amount and len(exp)>0:
+                    if can_cover(acc, expAmo) and (is_untraced(acc) or (amoRem + expAmo <= acc.Amount)) and len(exp)>0:
                         ztaree = matumiziTarehe()
                         ztaree.produxn = prodxn
                         ztaree.date = timezone.now()
@@ -1275,12 +1276,19 @@ def addExpenses(request):
                                 toa.usiri =True 
             
                         
-                        if int(amoRem)>0: 
-                            acc.Amount =  float(amoRem)
+                        if is_untraced(acc):
+                            before_u, after_u = apply_debit(acc, expAmo)
+                            amt_u, bf_u, af_u = ledger_payload(acc, expAmo, before_u, after_u)
+                            toa.Amount = amt_u
+                            toa.before = bf_u
+                            toa.After = af_u
+                            toa.makato = 0
                         else:
-                            acc.Amount = float(float(acc.Amount) - float(expAmo))
-
-                        acc.save()              
+                            if int(amoRem)>0:
+                                acc.Amount = float(amoRem)
+                            else:
+                                acc.Amount = float(float(acc.Amount) - float(expAmo))
+                            acc.save()
                         toa.save() 
 
                         data = {

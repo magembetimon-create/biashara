@@ -2606,6 +2606,19 @@ $('#loadMe').modal("show")
           <label class="custom-control-label robotoFont smallFont" for="customCheck1">Itumiwe na staff wote</label>
         </div>
 
+        {% if useri == duka.owner %}
+        <div class="custom-control custom-checkbox pb-3">
+          <input type="checkbox" class="custom-control-input" id="akauntUntracedCheck">
+          <label class="custom-control-label robotoFont smallFont" for="akauntUntracedCheck">
+            {% if useri.langSet == 0 %}
+            Kiasi kisiwe kinavyofuatiliwa (untraced) — onesha 0 siku zote, bila kupunguza/kuongeza salio
+            {% else %}
+            Do not track balance (untraced) — always show 0, no debit/credit
+            {% endif %}
+          </label>
+        </div>
+        {% endif %}
+
         <input type="text" id="ac_id"  hidden />
         <input type="text" id="ac_amaount" hidden  />
 

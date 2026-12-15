@@ -32,7 +32,7 @@ function renderMalipoAkauntiCards(accounts){
   accounts.forEach(function(ac){
     var aina = String(ac.aina || '').replace(/[&\/\\#,+$~%"*?<>{}`]/g, '')
     var accountId = Number(ac.id) || 0
-    var amount = Number(ac.Amount) || 0
+    var amount = Number(ac.untraced ? 0 : ac.Amount) || 0
     var checked = current === accountId ? 'checked' : ''
     var active = current === accountId ? 'active' : ''
 
@@ -73,13 +73,13 @@ class getAkaunting{
     const payAcc = is_bill?ALLPAYACCOUNTS:ALLPAYACCOUNTS.filter(d=>!d.supervisor_account)
     payAcc.forEach(ac => {
 
-      opt+=`<option data-aina="${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}" data-amount=${ac.Amount} data-value=${ac.id} >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} </option>`
-      opt_any+=`<option data-aina="${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}" data-amount=${ac.Amount} data-subtext="(${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")})" data-Malipo="${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}" data-itumiwe="${ac.onesha}" data-value=${ac.id} >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} </option>`
+      opt+=`<option data-aina="${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}" data-amount=${ac.untraced ? 0 : ac.Amount} data-untraced=${ac.untraced ? 1 : 0} data-value=${ac.id} >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} </option>`
+      opt_any+=`<option data-aina="${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}" data-amount=${ac.untraced ? 0 : ac.Amount} data-untraced=${ac.untraced ? 1 : 0} data-subtext="(${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")})" data-Malipo="${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}" data-itumiwe="${ac.onesha}" data-value=${ac.id} >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} </option>`
 
     })
 
     data.list.filter(d=>data.duka!=d.duka).forEach(ac => {
-      otherOpt+=`<option data-aina="${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}" data-amount=${ac.Amount} data-value=${ac.id} >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} </option>`
+      otherOpt+=`<option data-aina="${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}" data-amount=${ac.untraced ? 0 : ac.Amount} data-untraced=${ac.untraced ? 1 : 0} data-value=${ac.id} >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} </option>`
     })
 
 

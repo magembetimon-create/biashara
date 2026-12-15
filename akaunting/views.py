@@ -5,6 +5,7 @@ from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.contrib.auth.models import User, auth
 from management.models import UserExtend,Kanda,Interprise,manunuzi,HudumaNyingine,InterprisePermissions,PaymentAkaunts,toaCash,wekaCash,mauzoni,rekodiMatumizi,ShiftSession,ShiftAssignment,ShiftActivity
+from management.payment_account_utils import is_untraced, mask_account_rows
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 from django.http import HttpResponse, JsonResponse
@@ -1001,18 +1002,22 @@ def editAkaunt(request):
             todo = todoFunct(request)
             cheo = todo['cheo']
             duka = cheo.Interprise
+            useri = todo.get('useri')
+            untraced_raw = request.POST.get('untraced', None)
 
-           
-
-            
             if idn !='':
                 
                 ak = PaymentAkaunts.objects.get(pk=idn , Interprise__owner=duka.owner.id) 
-                #  ak.Interprise = InterprisePermissions.objects.get(user=request.user.id, default=True).Interprise
                 ak.Akaunt_name = name
                 # ak.Amount = int(amount)
                 ak.onesha = allow
                 ak.aina = aina
+
+                # Only shop owner can toggle untraced balance tracking
+                if untraced_raw is not None and useri is not None and useri == duka.owner:
+                    ak.untraced = bool(int(untraced_raw))
+                    if ak.untraced:
+                        ak.Amount = 0
 
                 ak.save()
 
@@ -1120,12 +1125,12 @@ def getdata(request):
 
 
     if cheo.owner  or  cheo.akaunti :
-        akauntisum = IntpAc.aggregate(Sum('Amount'))
-        allAkauntisum = akaunt.aggregate(Sum('Amount'))
+        akauntisum = IntpAc.filter(untraced=False).aggregate(Sum('Amount'))
+        allAkauntisum = akaunt.filter(untraced=False).aggregate(Sum('Amount'))
         
         akauntilistForInt = list(PaymentAkaunts.objects.filter(Interprise__in = br).annotate(duka=F('Interprise')).values().order_by("-Amount"))
         
-        Allist = list(akaunt.annotate(duka=F('Interprise')).values().order_by("-Amount"))
+        Allist = mask_account_rows(list(akaunt.annotate(duka=F('Interprise')).values().order_by("-Amount")))
         allistCounti = akaunt.exclude( Interprise=duka).count()
 
         count=IntpAc.count()
@@ -1155,7 +1160,7 @@ def getdata(request):
 
     else:
         showAc = IntpAc.filter(onesha = True)
-        akauntisum = showAc.aggregate(Sum('Amount'))
+        akauntisum = showAc.filter(untraced=False).aggregate(Sum('Amount'))
         allAkauntisum =0
         akauntilistForInt = list(PaymentAkaunts.objects.filter(Interprise__in = br,onesha=True).annotate(duka=F('Interprise')).values().order_by("-Amount"))
         Allist = {'none':"none"}
@@ -1206,7 +1211,11 @@ def getdata(request):
 
         # data['kutoa'] =  list(toaCash.objects.filter(Interprise=InterprisePermissions.objects.get(user=request.user).Interprise))  
     data['duka'] = duka.id
-    data['list'] = list(payaccs_.order_by('-pk').annotate(duka=F('Interprise')).values().order_by("-Amount"))
+    data['list'] = mask_account_rows(
+        list(payaccs_.order_by('-pk').annotate(duka=F('Interprise')).values().order_by("-Amount"))
+    )
+    data['cash_accounts'] = mask_account_rows(data.get('cash_accounts') or [])
+    data['non_cash_accounts'] = mask_account_rows(data.get('non_cash_accounts') or [])
     return JsonResponse(data)      
 
 # @login_required(login_url='login')
@@ -1708,6 +1717,8 @@ def _ps_account_qs(todo):
     payaccs_ = PaymentAkaunts.objects.filter(Interprise__owner=duka.owner).exclude(aina__iexact='Cash')
     serv_cash = PaymentAkaunts.objects.filter(Interprise=duka, aina__iexact='Cash')
     payaccs_ = (payaccs_ | serv_cash).distinct()
+    # Untraced accounts are hidden from payment statements / balance reports
+    payaccs_ = payaccs_.exclude(untraced=True)
     if not (cheo.owner or cheo.akaunti):
         payaccs_ = payaccs_.exclude(onesha=False)
     is_supervisor = InterprisePermissions.objects.filter(

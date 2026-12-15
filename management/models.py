@@ -404,6 +404,8 @@ class PaymentAkaunts(models.Model):
       addedDate = models.DateTimeField(null=True,blank=True)
       aina = models.CharField(max_length = 300)
       supervisor_account = models.BooleanField(default=False)
+      # Owner-only: balance always 0, no debit/credit, skip insufficient-funds checks
+      untraced = models.BooleanField(default=False)
 
 class makampuni(models.Model):
      Interprise = models.ForeignKey(Interprise,on_delete=models.CASCADE)

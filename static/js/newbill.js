@@ -730,9 +730,11 @@ $('#malipo-akaunti').change(function(){
        total_amount=Number($('#total_bill_wth_expenses').data('total'))
     }
 
-    if(total_amount<=acont_amount){
-        $('#iliyobaki_bill').attr('placeholder',(acont_amount-total_amount).toLocaleString())
+    const untracedAc = Number($(this).find('option:selected').data('untraced')) === 1
+    if(untracedAc || total_amount<=acont_amount){
+        $('#iliyobaki_bill').attr('placeholder', untracedAc ? '—' : (acont_amount-total_amount).toLocaleString())
         $('#akaunti_verifier').hide();
+        $(this).selectpicker('setStyle', 'border-danger','remove');
     }else{
         $(this).selectpicker('setStyle', 'border-danger');
          $('#iliyobaki_bill').attr('placeholder',lang('Akaunti haina kiasi cha kutosha','insufficient account amount'))
@@ -975,9 +977,10 @@ $('#save_bill_data').unbind('submit').submit(function (e) {
 
     if(data.data.sup>=1 || Boolean(edit) || Boolean(rudi) ){
         if((!inalipiwa && due_date!='') || (inalipiwa && Number(akaunt)>=1 ) ){
-           if(!inalipiwa || (inalipiwa && Number($('#malipo-akaunti').find('option:selected').data('amount'))>= total_amount) ){
+           const untracedPay = Number($('#malipo-akaunti').find('option:selected').data('untraced')) === 1
+           if(!inalipiwa || untracedPay || (inalipiwa && Number($('#malipo-akaunti').find('option:selected').data('amount'))>= total_amount) ){
               
-             if (!inalipiwa || acont_amount>=(remains+total_amount)){
+             if (!inalipiwa || untracedPay || acont_amount>=(remains+total_amount)){
                  if(item_dt.length>0){
                    saveBill(data)
                  }

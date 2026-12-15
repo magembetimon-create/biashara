@@ -264,6 +264,63 @@ body.flyer-sheet {
   color: var(--fb-muted);
 }
 
+.flyer-demo-shops {
+  margin-top: auto;
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 14px;
+  padding: 0.85rem 0.9rem 0.95rem;
+  box-shadow: 0 8px 20px rgba(63, 110, 175, 0.08);
+}
+
+.flyer-demo-head h4 {
+  margin: 0 0 0.15rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #17345a;
+}
+
+.flyer-demo-head p {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--fb-muted);
+}
+
+.flyer-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.55rem;
+}
+
+.flyer-demo-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+  color: var(--fb-ink);
+  text-align: center;
+}
+
+.flyer-demo-item img {
+  width: 68px;
+  height: 68px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--fb-line);
+  padding: 3px;
+  object-fit: contain;
+}
+
+.flyer-demo-item span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--fb-blue-deep);
+}
+
 .flyer-cta {
   margin-top: auto;
   background: linear-gradient(90deg, var(--fb-orange), #ff9f3d);

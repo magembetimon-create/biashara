@@ -83,9 +83,11 @@ $('#malipo-akaunti').change(function(){
        total_amount=Number($('#malipo-akaunti').data('total'))
     }
 
-    if(total_amount<=acont_amount){
-        $('#iliyobaki_bill').attr('placeholder',(acont_amount-total_amount).toLocaleString())
+    const untracedAc = Number($(this).find('option:selected').data('untraced')) === 1
+    if(untracedAc || total_amount<=acont_amount){
+        $('#iliyobaki_bill').attr('placeholder', untracedAc ? '—' : (acont_amount-total_amount).toLocaleString())
         $('#akaunti_verifier').hide();
+        $(this).selectpicker('setStyle', 'border-danger','remove');
     }else{
         $(this).selectpicker('setStyle', 'border-danger');
          $('#iliyobaki_bill').attr('placeholder',lang('Akaunti haina kiasi cha kutosha','insufficient account amount'))

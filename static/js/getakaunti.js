@@ -28,8 +28,10 @@ class getAkaunting{
 
 
     data.list.forEach(ac => {
-      opt+=`<option data-amount=${ac.Amount} data-value=${ac.id} data-subtext="(${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")})" >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} </option>`
-      opt_any+=`<option data-amount=${ac.Amount} data-Malipo="${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}" data-itumiwe="${ac.onesha}" data-value=${ac.id} >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} <sub class="text-primary">(${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")})</sub></option>`
+      const acAmt = ac.untraced ? 0 : ac.Amount
+      const untracedFlag = ac.untraced ? 1 : 0
+      opt+=`<option data-amount=${acAmt} data-untraced=${untracedFlag} data-value=${ac.id} data-subtext="(${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")})" >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} </option>`
+      opt_any+=`<option data-amount=${acAmt} data-untraced=${untracedFlag} data-Malipo="${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}" data-itumiwe="${ac.onesha}" data-value=${ac.id} >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} <sub class="text-primary">(${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")})</sub></option>`
         rows+=`
         
          <li class=" py-3"  style="border-bottom:1px solid #f2f2f2">
@@ -47,7 +49,7 @@ class getAkaunting{
 
           ${ac.Akaunt_name.replace(/[&\/\\#,+()$~%"*?<>{}`]/g, "")} <sub class="text-primary">(${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")})</sub> </span> 
             
-            <label style="font-size:13px " class="float-right "><span class="smallerFont  helaForm"></span> <b>${floatValue(ac.Amount)}</b>`
+            <label style="font-size:13px " class="float-right "><span class="smallerFont  helaForm"></span> <b>${floatValue(acAmt)}</b>`
             if(data.menu){
             rows+=`   <button class="btn btn-default akauntedit btn-sm p-0 ml-2" data-toggle="modal" data-target="#editAkaunting" >
             <svg width="1.1em" height="1.1em" viewBox="0 0 16 16" class=" bi bi-pencil-square" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -57,14 +59,15 @@ class getAkaunting{
                    </button>  
                    
                    <span class="place" hidden data-place="#ac_id">${ac.id}</span>
-                   <span class="place" hidden data-place="#ac_amaount">${ac.Amount}</span>
+                   <span class="place" hidden data-place="#ac_amaount">${acAmt}</span>
                    <span class="place" hidden data-place="#Akaunt-name2">${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}</span>
                    <span class="place" hidden data-place="#jina_la_akaumti">${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}<sub class="text-primary">(${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")})</sub></span>
                    <span class="place" hidden data-place="#aina_ya_Akaunt2">${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")}</span>
-                   <span class="place" hidden data-place="#Akaunt-amount2">${ac.Amount}</span>
-                   <span class="place" hidden data-place="#ac_kiasi"><span class="smallerFont"></span> ${floatValue(ac.Amount)}</span>
-                   <span class="place" hidden data-place="#amountCash">${ac.Amount}</span>
-                   <span class="onesha" hidden >${ac.onesha}</span>`
+                   <span class="place" hidden data-place="#Akaunt-amount2">${acAmt}</span>
+                   <span class="place" hidden data-place="#ac_kiasi"><span class="smallerFont"></span> ${floatValue(acAmt)}</span>
+                   <span class="place" hidden data-place="#amountCash">${acAmt}</span>
+                   <span class="onesha" hidden >${ac.onesha}</span>
+                   <span class="untraced" hidden >${ac.untraced ? 'true' : 'false'}</span>`
 
             }
 
@@ -75,7 +78,7 @@ class getAkaunting{
        `
     })
       data.list.filter(d=>data.duka!=d.duka).forEach(ac => {
-      otherOpt+=`<option data-amount=${ac.Amount} data-value=${ac.id} >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} <sub class="text-primary">(${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")})</sub></option>`
+      otherOpt+=`<option data-amount=${ac.untraced ? 0 : ac.Amount} data-untraced=${ac.untraced ? 1 : 0} data-value=${ac.id} >${ac.Akaunt_name.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")} <sub class="text-primary">(${ac.aina.replace(/[&\/\\#,+$~%"*?<>{}`]/g, "")})</sub></option>`
     })
 
 
@@ -154,6 +157,10 @@ $('#customCheck1').prop('checked',true)
   }else{
     $('#AkauntAllow2').prop('checked',false)
  
+  }
+
+  if($('#akauntUntracedCheck').length){
+    $('#akauntUntracedCheck').prop('checked', $(this).siblings('.untraced').text() == "true")
   }
 
 })

@@ -2593,6 +2593,19 @@ $('.muamala-genu').click(function(){
               <label class="custom-control-label robotoFont smallFont" for="customCheck1"> {% if useri.langSet == 0 %}  Itumiwe na wahusika wote {% else %} For all staff members {% endif %}</label>
             </div>
 
+            {% if useri == duka.owner %}
+            <div class="custom-control custom-checkbox pb-3">
+              <input type="checkbox" class="custom-control-input" id="akauntUntracedCheck">
+              <label class="custom-control-label robotoFont smallFont" for="akauntUntracedCheck">
+                {% if useri.langSet == 0 %}
+                Kiasi kisiwe kinavyofuatiliwa (untraced) — onesha 0 siku zote, bila kupunguza/kuongeza salio
+                {% else %}
+                Do not track balance (untraced) — always show 0, no debit/credit
+                {% endif %}
+              </label>
+            </div>
+            {% endif %}
+
             <input type="text" id="ac_id"  hidden />
             <input type="text" id="ac_amaount" hidden  />
 
@@ -6327,7 +6340,7 @@ if ( $('[type="date"]').prop('type') != 'date' ) {
     <script src="{% static 'js/quagga.js' %}"></script>
     <script src="{% static 'js/html5-qrcode.min.js' %}"></script>
     <script src="{% static 'js/qrcode.min.js' %}"></script>
-    <script src="{% static 'js/barcode_process.js' %}?v=scan10"></script>
+    <script src="{% static 'js/barcode_process.js' %}?v=scan11"></script>
     <script src="{% static 'js/tb_barcode.js' %}?v=scan10"></script>
 
     <script src="{% static 'js/audiorecord.js' %}"></script>

@@ -80,6 +80,7 @@ $("#editAkaunting").modal('hide');
              aina:$('#aina_ya_Akaunt2').val(),
              value:$('#ac_id').val(),
              allow:Number($('#customCheck1').prop('checked')),
+             untraced: $('#akauntUntracedCheck').length ? Number($('#akauntUntracedCheck').prop('checked')) : undefined,
          
              csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
          },

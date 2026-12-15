@@ -221,6 +221,73 @@ function getItemsForItems(result){
 }
 
 
+function qrNormalizeHost(h) {
+  return String(h || '').toLowerCase().replace(/^www\./, '').split(':')[0]
+}
+
+function qrLooksLikeAppUrl(raw, host) {
+  const text = String(raw || '').trim()
+  if (!text) return false
+  if (text.startsWith('/')) return true
+  const appHost = qrNormalizeHost(host || window.location.host)
+  const appHostNoPort = qrNormalizeHost(window.location.hostname)
+  const lower = text.toLowerCase()
+  if (appHost && lower.includes(appHost)) return true
+  if (appHostNoPort && lower.includes(appHostNoPort)) return true
+  // Brand domain even if currently on another host (staging / preview)
+  if (lower.includes('fanyabiashara.com')) return true
+  try {
+    const href = /^https?:\/\//i.test(text) ? text : ('https://' + text.replace(/^\/+/, ''))
+    const u = new URL(href)
+    return qrNormalizeHost(u.hostname) === appHostNoPort ||
+      qrNormalizeHost(u.hostname) === 'fanyabiashara.com'
+  } catch (e) {
+    return false
+  }
+}
+
+/**
+ * Open QR URL without stripping the domain into a broken path.
+ * Same-app links stay on current origin (required for PWA).
+ */
+function navigateFromQrScan(rawResult) {
+  const raw = String(rawResult || '').trim()
+  if (!raw) return false
+
+  if (raw.startsWith('/')) {
+    window.location.assign(raw)
+    return true
+  }
+
+  let parsed = null
+  try {
+    if (/^https?:\/\//i.test(raw)) {
+      parsed = new URL(raw)
+    } else if (/^[a-z0-9.-]+[:\d]*\//i.test(raw)) {
+      // e.g. fanyabiashara.com/buzinessProfile?value=2
+      parsed = new URL('https://' + raw.replace(/^\/+/, ''))
+    }
+  } catch (e) {
+    parsed = null
+  }
+
+  if (!parsed) return false
+
+  const sameApp =
+    qrNormalizeHost(parsed.hostname) === qrNormalizeHost(window.location.hostname) ||
+    qrNormalizeHost(parsed.hostname) === 'fanyabiashara.com'
+
+  if (sameApp) {
+    const dest = (parsed.pathname || '/') + (parsed.search || '') + (parsed.hash || '')
+    // Full same-origin navigation keeps PWA scope / cookies intact
+    window.location.assign(window.location.origin + dest)
+    return true
+  }
+
+  window.location.assign(parsed.href)
+  return true
+}
+
 function qr_success(result){
   
      const sessionOpen = window.TbBarcode && typeof TbBarcode.isSessionOpen === 'function' && TbBarcode.isSessionOpen()
@@ -296,8 +363,15 @@ function qr_success(result){
             SEARCH_ITM_BY_BARCODE = 0
 
     }else{
-       result.includes(url)?SCANCELL?addPosCell({url,result}):location.replace(result.replace(url,'')):toastr.error(lang('QR-CODE haitambuliki','Unknown QR-CODE'), 'error Alert', {timeOut: 2000});
-   
+       if (SCANCELL) {
+         if (qrLooksLikeAppUrl(result, url)) {
+           addPosCell({url, result})
+         } else {
+           toastr.error(lang('QR-CODE haitambuliki','Unknown QR-CODE'), 'error Alert', {timeOut: 2000})
+         }
+       } else if (!navigateFromQrScan(result)) {
+         toastr.error(lang('QR-CODE haitambuliki','Unknown QR-CODE'), 'error Alert', {timeOut: 2000})
+       }
     }
      
 

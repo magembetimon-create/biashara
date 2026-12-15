@@ -109,7 +109,7 @@
 
       <script>
          $(document).ready(function(){
-            const url = 'https://'+window.location.host;
+            const url = window.location.origin;
             const imgBox= document.getElementById("imgBox")
 
               qrcode = new QRCode('imgBox',{
@@ -160,7 +160,7 @@
     
           <script>
              $(document).ready(function(){
-                const url2 = 'https://'+window.location.host;
+                const url2 = window.location.origin;
                 const imgBox2= document.getElementById("imgBox2")
     
                   qrcode = new QRCode('imgBox2',{

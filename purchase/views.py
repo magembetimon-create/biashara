@@ -11,6 +11,7 @@ from django.shortcuts import render
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.contrib.auth.models import User, auth
+from management.payment_account_utils import can_cover, apply_debit, ledger_payload, is_untraced
 from management.models import UserExtend,Kanda,Risiti,deliveryBy,ForPrintingPupose,customer_in_cell,invoice_desk,Interprise_Rating,mahitaji,Notifications,businessReg,wateja,salePuMatch,deliveryAgents,order_from,makampuni,bidhaa,sales_size,sales_color,order_to,bidhaa_aina,Interprise,HudumaNyingine,user_customers,bei_za_bidhaa,mauzoni,pu_ret,pu_col_ret,pu_size_ret,bill_return_pu_fidia,wekaCash,color_produ,bil_return,sizes,mauzoList,produ_colored,purchased_size,purchased_color,produ_size,toaCash,wasambazaji,picha_bidhaa,matumizi,ExpenseTaxGroup,rekodiMatumizi,MatumiziReceiptAttachment,productChangeRecord,manunuziList,manunuzi,bidhaa_stoku,InterprisePermissions,PaymentAkaunts,Workers,stokAdjustment,stockAdjst_confirm,productionList
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
@@ -642,12 +643,20 @@ def addBill(request):
             toa.bill=manunu
             if not toakwa.onesha:
                   toa.usiri =True 
-            if bill_sum <=  beforweka :  
-               if baki_set: 
-                  toakwa.Amount =  float(baki)
+            if can_cover(toakwa, bill_sum):
+               if is_untraced(toakwa):
+                  before_u, after_u = apply_debit(toakwa, bill_sum)
+                  amt_u, bf_u, af_u = ledger_payload(toakwa, bill_sum, before_u, after_u)
+                  toa.Amount = amt_u
+                  toa.before = bf_u
+                  toa.After = af_u
+                  toa.makato = 0
                else:
-                  toakwa.Amount = float(toakwa.Amount) - float(bill_sum)
-               toakwa.save()              
+                  if baki_set:
+                     toakwa.Amount = float(baki)
+                  else:
+                     toakwa.Amount = float(toakwa.Amount) - float(bill_sum)
+                  toakwa.save()
                toa.save()
 
               
@@ -1776,28 +1785,34 @@ def payManyBill(request):
                bill = manunuzi.objects.get(pk=val['id'],Interprise=duka.Interprise.id)
                tot+=bill.amount - bill.ilolipwa
             bil_paid = ''   
-            if toakwa.Amount >= tot:
+            if can_cover(toakwa, tot):
                for val in value:
                     bill = manunuzi.objects.get(pk=val['id'],Interprise=duka.Interprise.id)
+                    due_am = bill.amount - bill.ilolipwa
                     bill.ilolipwa = bill.amount
                     bill.full_paid = True
                     bill.akaunt = toakwa
                     bill.kulipa = pay_d
                     bill.save()
-                  #   bil_paid ='BI-<a class="ivoice_details" href="/purchase/bill_view/'+str(bill.id)+'" type="button"  data-id="'+str(bill.id)+'">'+bill.code+'</a>,'
-                    pd_am =bill.amount - bill.ilolipwa
+                    pd_am = due_am
                     
                     toa = toaCash()
                     toa.Akaunt = toakwa
-                    toa.Amount = pd_am
-                    toa.before = beforweka
-                    if bool(bal_set):
-                          toa.After = bal 
-                          toa.makato = beforweka-(bal+pd_am)
-
-                    else :
-                          toa.After = beforweka - pd_am 
+                    if is_untraced(toakwa):
+                          amt_u, bf_u, af_u = ledger_payload(toakwa, pd_am, 0, 0)
+                          toa.Amount = amt_u
+                          toa.before = bf_u
+                          toa.After = af_u
                           toa.makato = 0
+                    else:
+                          toa.Amount = pd_am
+                          toa.before = beforweka
+                          if bool(bal_set):
+                                toa.After = bal
+                                toa.makato = beforweka-(bal+pd_am)
+                          else:
+                                toa.After = beforweka - pd_am
+                                toa.makato = 0
                                             
                     toa.kwenda = "Bill Payment"
                     toa.maelezo = "Bill Payment"
@@ -1809,13 +1824,14 @@ def payManyBill(request):
                     if not toakwa.onesha:
                           toa.usiri =True 
 
-                    
-                    if bool(bal_set): 
-                          toakwa.Amount =  bal
+                    if is_untraced(toakwa):
+                          apply_debit(toakwa, pd_am)
+                    elif bool(bal_set):
+                          toakwa.Amount = bal
+                          toakwa.save()
                     else:
-                          toakwa.Amount =toakwa.Amount - pd_am
-
-                    toakwa.save()              
+                          toakwa.Amount = toakwa.Amount - pd_am
+                          toakwa.save()
                     toa.save()    
 
                data={
@@ -1904,13 +1920,20 @@ def payBill(request):
                if not toakwa.onesha:
                      toa.usiri =True 
    
-               if paid <=  beforweka and (paid+ilobaki) <= bill.amount:  
-                     if bool(bal_set): 
-                        toakwa.Amount =  bal
+               if can_cover(toakwa, paid) and (paid+ilobaki) <= bill.amount:
+                     if is_untraced(toakwa):
+                        before_u, after_u = apply_debit(toakwa, paid)
+                        amt_u, bf_u, af_u = ledger_payload(toakwa, paid, before_u, after_u)
+                        toa.Amount = amt_u
+                        toa.before = bf_u
+                        toa.After = af_u
+                        toa.makato = 0
                      else:
-                        toakwa.Amount =toakwa.Amount - paid
-   
-                     toakwa.save()              
+                        if bool(bal_set):
+                           toakwa.Amount = bal
+                        else:
+                           toakwa.Amount = toakwa.Amount - paid
+                        toakwa.save()
                      toa.save() 
                value = bill.id
                unpaid=False
@@ -2283,7 +2306,7 @@ def _save_cash_expense(todo, matum, amount, account_id, rec_datetime, maelezo, k
         raise ValueError('Invalid payment account')
 
     beforweka = Decimal(str(toakwa.Amount or 0))
-    if paid > beforweka:
+    if not can_cover(toakwa, paid):
         raise ValueError('Insufficient account balance')
 
     desk = f"{matum.matumizi}({maelezo})" if maelezo else matum.matumizi
@@ -2309,12 +2332,15 @@ def _save_cash_expense(todo, matum, amount, account_id, rec_datetime, maelezo, k
         rec.tax_group_id = matum.tax_group_id
     rec.save()
 
+    before_u, after_u = apply_debit(toakwa, paid)
+    amt_u, bf_u, af_u = ledger_payload(toakwa, paid, before_u if is_untraced(toakwa) else beforweka, after_u if is_untraced(toakwa) else (beforweka - paid))
+
     toa = toaCash()
     toa.Akaunt = toakwa
-    toa.Amount = paid
+    toa.Amount = amt_u
     toa.matumizi = rec
-    toa.before = beforweka
-    toa.After = beforweka - paid
+    toa.before = bf_u
+    toa.After = af_u
     toa.makato = Decimal('0')
     toa.kwenda = matum.matumizi
     toa.maelezo = desk
@@ -2325,8 +2351,9 @@ def _save_cash_expense(todo, matum, amount, account_id, rec_datetime, maelezo, k
     if not toakwa.onesha:
         toa.usiri = True
 
-    toakwa.Amount = beforweka - paid
-    toakwa.save()
+    if not is_untraced(toakwa):
+        toakwa.Amount = beforweka - paid
+        toakwa.save()
     toa.save()
     return rec
 
@@ -4896,13 +4923,20 @@ def payBill2(request):
                if not toakwa.onesha:
                      toa.usiri =True 
    
-               if paid <=  beforweka and (paid+ilobaki) <= bill.amount:  
-                     if bool(bal_set): 
-                        toakwa.Amount =  bal
+               if can_cover(toakwa, paid) and (paid+ilobaki) <= bill.amount:
+                     if is_untraced(toakwa):
+                        before_u, after_u = apply_debit(toakwa, paid)
+                        amt_u, bf_u, af_u = ledger_payload(toakwa, paid, before_u, after_u)
+                        toa.Amount = amt_u
+                        toa.before = bf_u
+                        toa.After = af_u
+                        toa.makato = 0
                      else:
-                        toakwa.Amount =toakwa.Amount - paid
-   
-                     toakwa.save()              
+                        if bool(bal_set):
+                           toakwa.Amount = bal
+                        else:
+                           toakwa.Amount = toakwa.Amount - paid
+                        toakwa.save()
                      toa.save() 
                  
 

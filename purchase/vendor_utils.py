@@ -1,3 +1,4 @@
+from management.payment_account_utils import can_cover, apply_debit, is_untraced, ledger_payload
 from decimal import Decimal
 
 from django.db.models import Count, DecimalField, F, Q, Sum
@@ -716,7 +717,7 @@ def apply_vendor_fifo_payment(cheo, vendor_id, branch_ids, account_id, paid, pai
             'swa': 'Kiasi kinacholipwa kimezidi deni linalodaiwa',
             'eng': 'The amount exceeds the outstanding vendor debt',
         }
-    if toakwa.Amount < apply_total:
+    if not can_cover(toakwa, apply_total):
         return {
             'ok': False,
             'swa': 'Akaunti haina kiasi cha kutosha kulipia',
@@ -724,7 +725,7 @@ def apply_vendor_fifo_payment(cheo, vendor_id, branch_ids, account_id, paid, pai
         }
 
     bal_d = _money(bal)
-    if bal_set and (toakwa.Amount - apply_total) < (bal_d - Decimal('0.005')):
+    if bal_set and (not is_untraced(toakwa)) and (toakwa.Amount - apply_total) < (bal_d - Decimal('0.005')):
         return {
             'ok': False,
             'swa': 'Kiasi kinachobaki kinazidi salio halisi baada ya malipo',
@@ -755,10 +756,16 @@ def apply_vendor_fifo_payment(cheo, vendor_id, branch_ids, account_id, paid, pai
 
         toa = toaCash()
         toa.Akaunt = toakwa
-        toa.Amount = slice_amt
-        toa.before = running
-        running = running - slice_amt
-        toa.After = running
+        if is_untraced(toakwa):
+            amt_u, bf_u, af_u = ledger_payload(toakwa, slice_amt, 0, 0)
+            toa.Amount = amt_u
+            toa.before = bf_u
+            toa.After = af_u
+        else:
+            toa.Amount = slice_amt
+            toa.before = running
+            running = running - slice_amt
+            toa.After = running
         toa.makato = 0
         toa.kwenda = 'Bill Payment'
         toa.maelezo = f'Bill Payment BILL-{bill.code}'
@@ -782,15 +789,18 @@ def apply_vendor_fifo_payment(cheo, vendor_id, branch_ids, account_id, paid, pai
     if not allocated:
         return {'ok': False, 'swa': 'Hakuna bili zilizolipwa', 'eng': 'No bills were paid'}
 
-    if bal_set:
+    if is_untraced(toakwa):
+        apply_debit(toakwa, apply_total)
+    elif bal_set:
         toakwa.Amount = bal_d
         if last_toa:
             last_toa.After = bal_d
             last_toa.makato = start_amount - (bal_d + apply_total)
             last_toa.save(update_fields=['After', 'makato'])
+        toakwa.save()
     else:
         toakwa.Amount = running
-    toakwa.save()
+        toakwa.save()
 
     return {
         'ok': True,
